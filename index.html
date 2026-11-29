@@ -217,6 +217,15 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #tableMatrixPanel .cm-table td.cm-draw-with-a{position:relative!important}
 #tableMatrixPanel .cm-inline-b{position:absolute;left:1px;top:1px;min-width:12px;height:12px;padding:0 1px;border:1px solid #647d93;border-radius:2px;background:#183449;color:#e2eaf0;font-size:9px;line-height:10px;cursor:pointer;z-index:2}
 #tableMatrixPanel .cm-inline-b.active{background:#17709b;color:white;border-color:#76d5ff}
+/* C is a global two-draw transition view, toggled from any draw label. */
+#tableMatrixPanel .cm-inline-c{position:absolute;left:1px;bottom:1px;min-width:12px;height:12px;padding:0 1px;border:1px solid #647d93;border-radius:2px;background:#183449;color:#e2eaf0;font-size:9px;line-height:10px;cursor:pointer;z-index:2}
+#tableMatrixPanel .cm-inline-c.active{background:#166a52;color:#fff;border-color:#83f8bc}
+#tableMatrixPanel .cm-c-mode .cm-table tbody td.cm-c-source{box-shadow:inset 0 0 0 3px var(--cm-c-group-stroke)!important}
+#tableMatrixPanel .cm-c-mode .cm-table tbody td.cm-c-source-0{--cm-c-group-stroke:#b67af5}
+#tableMatrixPanel .cm-c-mode .cm-table tbody td.cm-c-source-1{--cm-c-group-stroke:#48a7fa}
+#tableMatrixPanel .cm-c-mode .cm-table tbody td.cm-c-source-2{--cm-c-group-stroke:#2ecb85}
+#tableMatrixPanel .cm-c-mode .cm-table tbody td.cm-c-source-3{--cm-c-group-stroke:#e56cb9}
+#tableMatrixPanel .cm-c-mode .cm-table tbody td.cm-c-source-4{--cm-c-group-stroke:#ea626c}
 /* Dedicated future matrix slots below T1–T5, before waterfall controls. */
 #tableDrawer .tableMatrixSlotRow{display:grid;grid-template-columns:minmax(54px,1fr) minmax(0,1fr);align-items:stretch;gap:6px;margin:0 0 5px}
 #tableDrawer .tableMatrixSlotRow .tableSlotCaption{display:flex;align-items:center;justify-content:center;padding:5px 2px;border:1px solid #406783;background:#123047;color:#d4e5f3;border-radius:8px;font-size:clamp(9px,2.3vw,12px);font-weight:850}
@@ -378,6 +387,7 @@ let cmParity=['even','odd'].includes(cmSaved.parity)?cmSaved.parity:'all';
 let cmGroupFilter=cmSaved.groupFilter==='all'?'all':([0,1,2,3,4].includes(cmSaved.groupFilter)?cmSaved.groupFilter:null);
 const cmManualCheckKey='combo-matrix-cell-checks-v1';
 let cmManualCheckMode=false;
+let cmPairMode=false;
 const cmManualChecked=new Set();
 try{
  const saved=JSON.parse(localStorage.getItem(cmManualCheckKey)||'[]');
@@ -506,14 +516,30 @@ function cmRender(updateTableOnly=false){
   const nextCol=drawColumn(to);
   if(nextCol!==null)nextActualWinner.set(Number(from.draw),{col:nextCol,draw:Number(to.draw)});
  }
+ // C mode: for every known draw, show its winner and that same column in the immediately preceding draw.
+ // Use actual draws only and never invent a predecessor or a future result.
+ const pairWinners=new Map(),pairSources=new Map();
+ if(cmPairMode&&!cmConcentration){
+  const indexed=new Map(DRAWS.map(d=>[Number(d.draw),d]));
+  for(const d of all){
+   const key=Number(d.draw),win=drawColumn(d);
+   if(!Number.isInteger(win)||win<1||win>10)continue;
+   pairWinners.set(key,win);
+   const previous=indexed.get(key-1);
+   if(!previous||!Array.isArray(previous.balls)||previous.balls.length!==20)continue;
+   let sources=pairSources.get(key-1);
+   if(!sources){sources=new Map();pairSources.set(key-1,sources);}
+   sources.set(win,cmOccupancyBucket(comboColumnCounts(previous)[win]));
+  }
+ }
  const heatColor=n=>'#75591f';
- const renderCell=(col,hit,last,trail,mark,draw,content=null,title='',occupancy=null,lateTie=false)=>{
+ const renderCell=(col,hit,last,trail,mark,draw,content=null,title='',occupancy=null,lateTie=false,sourceBucket=null)=>{
   const cls=mark?'cm-mark':hit?(last?'cm-hit cm-picked':'cm-hit cm-history'):trail?'cm-trail':'';
   const selected=occupancy!==null&&cmOccupancySelected(occupancy);
   const nextWin=nextActualWinner.get(Number(draw));
   const fromSelectedGroup=selected&&cmGroupFilter!==null&&cmGroupFilter!=='all'&&nextWin?.col===col;
   const checked=!cmConcentration&&cmManualChecked.has(draw+':'+col);
-  const groupClass=(selected?' cm-occ-selected cm-occ-'+occupancy:'')+(fromSelectedGroup?' cm-occ-next-win':'')+(lateTie?' cm-late-tie':'')+(checked?' cm-user-check':'');
+  const groupClass=(selected?' cm-occ-selected cm-occ-'+occupancy:'')+(fromSelectedGroup?' cm-occ-next-win':'')+(lateTie?' cm-late-tie':'')+(checked?' cm-user-check':'')+(sourceBucket!==null?' cm-c-source cm-c-source-'+sourceBucket:'');
   const data=occupancy===null?'':' data-cm-occupancy="'+occupancy+'"';
   const heat=trail?' style="--cm-heat:'+heatColor(col)+'"':'';
   const explained=fromSelectedGroup?(title?title+' · ':'')+'Из группы '+(occupancy===4?'4+':occupancy)+' вышел ст'+col+' в следующем тираже №'+nextWin.draw:title;
@@ -522,7 +548,16 @@ function cmRender(updateTableOnly=false){
  all.forEach((d,idx)=>{
   const col=cmShownWinner(d),official=drawColumn(d),lateTies=cmConcentration&&cmTie?cmLateTies(d):new Set(),even=(d.balls||[]).filter(n=>Number(n)%2===0).length,sign=even===10?'=':even>10?'II':'I',normalCounts=!cmConcentration?comboColumnCounts(d):null,mirrors=tableMirrorPairs?getTableMirrorPairNumbers(d):new Set(),forts=cmFort?cmFortPairNumbers(d):new Set();
   // В: distribute all 20 balls in draw order across displayed cells, never by columns.
-  const cells=cmDrawOrder.has(Number(d.draw))?cmOrder.map((n,pos)=>{
+  const cells=cmPairMode&&!cmConcentration?cmOrder.map(n=>{
+   const currentWinner=pairWinners.get(Number(d.draw)),sourceBucket=pairSources.get(Number(d.draw))?.get(n);
+   const isWinner=n===currentWinner,isSource=sourceBucket!==undefined;
+   if(!isWinner&&!isSource)return '<td data-cm-draw="'+d.draw+'" data-cm-col="'+n+'" class="cm-c-hidden"></td>';
+   const nums=(d.balls||[]).map(Number).filter(v=>comboColOf(v)===n).sort((a,b)=>a-b);
+   const display=nums.length?'<span class="cm-cell-numbers">'+cmMirrorNumbersHTML(nums,mirrors,forts)+'</span>':(isSource?'0':'');
+   const groupName=sourceBucket===4?'4+':String(sourceBucket);
+   const info=(isWinner?'Вышел ст'+n:'')+(isWinner&&isSource?' · ':'')+(isSource?'Из группы '+groupName+' предыдущего тиража вышел ст'+n:'');
+   return renderCell(n,isWinner,isWinner&&idx===latestByCol[n],false,false,d.draw,display,info,null,false,isSource?sourceBucket:null);
+  }).join(''):cmDrawOrder.has(Number(d.draw))?cmOrder.map((n,pos)=>{
    const ordered=(d.balls||[]).map(Number).filter(v=>Number.isInteger(v)&&v>=1&&v<=80);
    const base=Math.floor(ordered.length/cmOrder.length),extra=ordered.length%cmOrder.length;
    const start=pos*base+Math.min(pos,extra),size=base+(pos<extra?1:0);
@@ -553,7 +588,7 @@ function cmRender(updateTableOnly=false){
    }
    return renderCell(n,hit,hit&&idx===latestByCol[n],!hit&&latestByCol[n]>=0&&(cmReverse?idx<latestByCol[n]:idx>latestByCol[n]),false,d.draw,content,title,null,late);
   }).join('');
-  rows.push('<tr><td class="cm-draw cm-draw-with-a"><span>'+d.draw+'</span><button type="button" class="cm-inline-b'+(cmDrawOrder.has(Number(d.draw))?' active':'')+'" data-cm-action="row-draw-order" data-cm-row="'+d.draw+'" aria-pressed="'+cmDrawOrder.has(Number(d.draw))+'" title="В: все 20 чисел подряд по порядку выпадения, независимо от столбцов">В</button><button type="button" class="cm-inline-a'+(cmIndividual.has(Number(d.draw))?' active':'')+'" data-cm-action="row-numbers" data-cm-row="'+d.draw+'" aria-pressed="'+cmIndividual.has(Number(d.draw))+'" title="А: числа этого тиража по возрастанию">А</button></td>'+cells+'<td class="cm-parity">'+sign+'</td><td class="cm-date">'+String(d.date||'').slice(0,5)+' '+String(d.time||'').slice(0,5)+'</td></tr>');
+  rows.push('<tr><td class="cm-draw cm-draw-with-a"><span>'+d.draw+'</span><button type="button" class="cm-inline-b'+(cmDrawOrder.has(Number(d.draw))?' active':'')+'" data-cm-action="row-draw-order" data-cm-row="'+d.draw+'" aria-pressed="'+cmDrawOrder.has(Number(d.draw))+'" title="В: все 20 чисел подряд по порядку выпадения, независимо от столбцов">В</button><button type="button" class="cm-inline-c'+(cmPairMode?' active':'')+'" data-cm-action="pair-view" aria-pressed="'+cmPairMode+'" title="С: победивший столб и его клетка в предыдущем тираже">С</button><button type="button" class="cm-inline-a'+(cmIndividual.has(Number(d.draw))?' active':'')+'" data-cm-action="row-numbers" data-cm-row="'+d.draw+'" aria-pressed="'+cmIndividual.has(Number(d.draw))+'" title="А: числа этого тиража по возрастанию">А</button></td>'+cells+'<td class="cm-parity">'+sign+'</td><td class="cm-date">'+String(d.date||'').slice(0,5)+' '+String(d.time||'').slice(0,5)+'</td></tr>');
  });
  const lastDraw=Math.max(0,...DRAWS.map(d=>Number(d.draw)||0));
  for(let gap=1;gap<=cmEmpty;gap++){
@@ -592,7 +627,7 @@ function cmRender(updateTableOnly=false){
   return '<div class="cm-card"><button type="button" data-cm-close="1">✕</button><b>'+cmK2Label(g)+'</b><p>Тираж №'+d.draw+' · '+(d.date||'—')+' '+(d.time||'—')+'</p><b>Концентрации в этом тираже ('+current.length+')</b>'+details(current)+'<p><b>В предыдущем тираже</b></p>'+details(prev)+'</div>';
  }
  const g=cmGroups(d),previous=DRAWS[DRAWS.findIndex(z=>z.draw===d.draw)-1],previousCounts=cmShownCounts(previous),selectedCount=previousCounts[cmSelected.col]||0,selectedGroup=comboGroupLabel(selectedCount),groupCols=Array.from({length:cmColumns},(_,i)=>i+1).filter(i=>selectedCount>=4?previousCounts[i]>=4:previousCounts[i]===selectedCount),selectedNumbers=(previous?.balls||[]).filter(n=>cmShownGroup(n)===cmSelected.col);return '<div class="cm-card"><button type="button" data-cm-close="1">✕</button><b>ст'+cmSelected.col+'</b><p>Тираж: №'+d.draw+'</p><p>Дата: '+(d.date||'—')+' · Время: '+(d.time||'—')+'</p><p>Вышел из группы: '+selectedGroup+'</p><p>В этой группе были: '+(groupCols.map(v=>'ст'+v).join(' · ')||'—')+'</p><p>Числа выбранного столба в предыдущем тираже: '+(selectedNumbers.join(' · ')||'—')+'</p><b>Группы сейчас</b>'+g.map((a,i)=>'<div>ГР '+(i===4?'4+':i)+': '+(a.join(' · ')||'—')+'</div>').join('')+'</div>'})():'';
- panel.innerHTML='<section class="cm-panel'+(cmConcentration?' cm-conc-mode':'')+(k2?' cm-k2-mode':'')+(cmManualCheckMode&&!cmConcentration?' cm-check-mode':'')+'"><div class="cm-toolbar"><b>Матрица столбов</b><button type="button" data-cm-action="numbers" aria-pressed="'+cmNumbers+'" class="'+(cmNumbers?'active':'')+'" title="Показать числа тиражей">А</button><select id="cmCount">'+[20,50,100,200,500].map(n=>'<option value="'+n+'" '+(cmCount===n?'selected':'')+'>'+n+'</option>').join('')+'</select><button data-cm-action="close">✕</button><button type="button" data-cm-action="sum" aria-pressed="'+cmSum+'" class="'+(cmSum?'active':'')+'" title="Сумма чисел по столбцам с учётом ЧЁТ / НЕЧЁТ">СУМ</button><button type="button" data-cm-action="mirror" aria-pressed="'+tableMirrorPairs+'" class="'+(tableMirrorPairs?'active':'')+'" title="🪞 Подсветить зеркальные пары в тиражах и матрице">🪞</button><button type="button" data-cm-action="fort" aria-pressed="'+cmFort+'" class="'+(cmFort?'active':'')+'" title="Форт: подсветить пары n и 81−n в одном тираже">ФОРТ</button><button data-cm-action="refresh">⟳ Обновить</button><button data-cm-action="reverse">↑↓ Перевернуть</button><button data-cm-action="temp" class="'+(cmTemperature?'active':'')+'">🌡 Температура</button><button data-cm-action="trg" class="'+(cmTrg?'active':'')+'">🔺 TRG</button>'+cmParityControlsHTML()+cmOccupancyControlsHTML()+(!cmConcentration?'<button type="button" data-cm-action="manual-check" class="cm-user-check-toggle'+(cmManualCheckMode?' active':'')+'" aria-pressed="'+cmManualCheckMode+'" title="Ручные галочки: включить и нажимать любые клетки">✓</button>':'')+'</div><div class="cm-toolbar"><button type="button" data-cm-action="concentration" aria-pressed="'+cmConcentration+'" class="'+(cmConcentration?'active':'')+'" title="КОНЦ: 9 групп, шаг 9; кружок — официальный столб 1–10">▦ КОНЦ</button>'+(cmConcentration?'<span class="cm-conc-slots" role="group" aria-label="Варианты концентрации К1–К4">'+[1,2,3,4].map(k=>'<button type="button" data-cm-action="conc-slot" data-cm-slot="'+k+'" aria-pressed="'+(cmConcSlot===k)+'" class="'+(cmConcSlot===k?'active':'')+'" title="'+(k===1?'К1: порядок столбцов 1 2 4 8 7 5 9 6 3':(k===2?'К2: группы ГР0, ГР1, ГР2, ГР3, ГР4, ГР4+':'Отдельная концентрация К'+k+' — схема будет добавлена позже'))+'">К'+k+'</button>').join('')+'</span>':'')+(cmConcentration?'<button type="button" data-cm-action="tie" aria-pressed="'+cmTie+'" class="'+(cmTie?'active':'')+'" title="Ничья: концентрации с тем же максимумом, собравшиеся позже основной">Ничья</button>':'')+'</div><div class="cm-toolbar"><label>Пустые строки <input id="cmEmpty" type="range" min="0" max="10" value="'+cmEmpty+'"><output>'+cmEmpty+'</output></label><label>Сократить частоту <input id="cmReduce" type="range" min="0" max="20" value="'+cmReduce+'"><output>'+cmReduce+'</output></label></div><div class="cm-note">Новые тиражи '+(cmReverse?'наверху':'внизу')+' · серый — история · жёлтый — последний столб · зелёный — отметка'+(k2?' · К2: 9 столбцов распределены по ГР0/1/2/3/4/4+. В клетках номера концентраций, А показывает их числа.':(cmConcentration?' · КОНЦ: 9 групп, кружок — ст1–10':''))+'</div><div class="cm-scroll"><table class="cm-table"><thead><tr><th class="cm-draw">Тираж</th>'+heads+'<th>⚖</th><th class="cm-date">Дата / время</th></tr></thead><tbody>'+rows.join('')+'</tbody><tfoot>'+footer+'</tfoot></table></div>'+card+'</section>';
+ panel.innerHTML='<section class="cm-panel'+(cmConcentration?' cm-conc-mode':'')+(k2?' cm-k2-mode':'')+(cmManualCheckMode&&!cmConcentration?' cm-check-mode':'')+(cmPairMode&&!cmConcentration?' cm-c-mode':'')+'"><div class="cm-toolbar"><b>Матрица столбов</b><button type="button" data-cm-action="numbers" aria-pressed="'+cmNumbers+'" class="'+(cmNumbers?'active':'')+'" title="Показать числа тиражей">А</button><select id="cmCount">'+[20,50,100,200,500].map(n=>'<option value="'+n+'" '+(cmCount===n?'selected':'')+'>'+n+'</option>').join('')+'</select><button data-cm-action="close">✕</button><button type="button" data-cm-action="sum" aria-pressed="'+cmSum+'" class="'+(cmSum?'active':'')+'" title="Сумма чисел по столбцам с учётом ЧЁТ / НЕЧЁТ">СУМ</button><button type="button" data-cm-action="mirror" aria-pressed="'+tableMirrorPairs+'" class="'+(tableMirrorPairs?'active':'')+'" title="🪞 Подсветить зеркальные пары в тиражах и матрице">🪞</button><button type="button" data-cm-action="fort" aria-pressed="'+cmFort+'" class="'+(cmFort?'active':'')+'" title="Форт: подсветить пары n и 81−n в одном тираже">ФОРТ</button><button data-cm-action="refresh">⟳ Обновить</button><button data-cm-action="reverse">↑↓ Перевернуть</button><button data-cm-action="temp" class="'+(cmTemperature?'active':'')+'">🌡 Температура</button><button data-cm-action="trg" class="'+(cmTrg?'active':'')+'">🔺 TRG</button>'+cmParityControlsHTML()+cmOccupancyControlsHTML()+(!cmConcentration?'<button type="button" data-cm-action="manual-check" class="cm-user-check-toggle'+(cmManualCheckMode?' active':'')+'" aria-pressed="'+cmManualCheckMode+'" title="Ручные галочки: включить и нажимать любые клетки">✓</button>':'')+'</div><div class="cm-toolbar"><button type="button" data-cm-action="concentration" aria-pressed="'+cmConcentration+'" class="'+(cmConcentration?'active':'')+'" title="КОНЦ: 9 групп, шаг 9; кружок — официальный столб 1–10">▦ КОНЦ</button>'+(cmConcentration?'<span class="cm-conc-slots" role="group" aria-label="Варианты концентрации К1–К4">'+[1,2,3,4].map(k=>'<button type="button" data-cm-action="conc-slot" data-cm-slot="'+k+'" aria-pressed="'+(cmConcSlot===k)+'" class="'+(cmConcSlot===k?'active':'')+'" title="'+(k===1?'К1: порядок столбцов 1 2 4 8 7 5 9 6 3':(k===2?'К2: группы ГР0, ГР1, ГР2, ГР3, ГР4, ГР4+':'Отдельная концентрация К'+k+' — схема будет добавлена позже'))+'">К'+k+'</button>').join('')+'</span>':'')+(cmConcentration?'<button type="button" data-cm-action="tie" aria-pressed="'+cmTie+'" class="'+(cmTie?'active':'')+'" title="Ничья: концентрации с тем же максимумом, собравшиеся позже основной">Ничья</button>':'')+'</div><div class="cm-toolbar"><label>Пустые строки <input id="cmEmpty" type="range" min="0" max="10" value="'+cmEmpty+'"><output>'+cmEmpty+'</output></label><label>Сократить частоту <input id="cmReduce" type="range" min="0" max="20" value="'+cmReduce+'"><output>'+cmReduce+'</output></label></div><div class="cm-note">Новые тиражи '+(cmReverse?'наверху':'внизу')+' · серый — история · жёлтый — последний столб · зелёный — отметка'+(k2?' · К2: 9 столбцов распределены по ГР0/1/2/3/4/4+. В клетках номера концентраций, А показывает их числа.':(cmConcentration?' · КОНЦ: 9 групп, кружок — ст1–10':''))+'</div><div class="cm-scroll"><table class="cm-table"><thead><tr><th class="cm-draw">Тираж</th>'+heads+'<th>⚖</th><th class="cm-date">Дата / время</th></tr></thead><tbody>'+rows.join('')+'</tbody><tfoot>'+footer+'</tfoot></table></div>'+card+'</section>';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.id==='tableMatrixBtn'){cmOpen=!cmOpen;cmSaveState();cmRender();return}if(b?.id==='tableTrgBtn'){cmTrg=!cmTrg;cmOpen=true;cmSaveState();cmRender();return}if(!cmOpen)return;
  const manualCell=!b&&e.target.closest('#tableMatrixPanel .cm-table tbody td[data-cm-draw][data-cm-col]');
@@ -604,13 +639,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.i
   return;
  }
  const action=b?.dataset.cmAction;if(action){
+ if(action==='pair-view'&&!cmConcentration){
+  cmPairMode=!cmPairMode;
+  const section=$('tableMatrixPanel')?.querySelector('.cm-panel');
+  section?.classList.toggle('cm-c-mode',cmPairMode);
+  cmRender(true);
+  return;
+ }
  if(action==='manual-check'&&!cmConcentration){
   cmManualCheckMode=!cmManualCheckMode;
   b.classList.toggle('active',cmManualCheckMode);
   b.setAttribute('aria-pressed',String(cmManualCheckMode));
   b.closest('.cm-panel')?.classList.toggle('cm-check-mode',cmManualCheckMode);
   return;
- }if(action==='close')cmOpen=false;if(action==='reverse')cmReverse=!cmReverse;if(action==='concentration'){cmConcentration=!cmConcentration;cmSelected=null;cmManualCheckMode=false;if(!cmConcentration)cmConcSlot=0;}
+ }if(action==='close')cmOpen=false;if(action==='reverse')cmReverse=!cmReverse;if(action==='concentration'){cmConcentration=!cmConcentration;cmSelected=null;cmManualCheckMode=false;cmPairMode=false;if(!cmConcentration)cmConcSlot=0;}
 if(action==='tie'&&cmConcentration)cmTie=!cmTie;
 if(action==='conc-slot'&&cmConcentration){const k=Number(b.dataset.cmSlot);if([1,2,3,4].includes(k)){cmConcSlot=cmConcSlot===k?0:k;cmSelected=null;}}
 if(action==='occ-group'&&!cmConcentration){const value=b.dataset.cmGroup==='all'?'all':Number(b.dataset.cmGroup);if(value==='all'||[0,1,2,3,4].includes(value))cmGroupFilter=cmGroupFilter===value?null:value;}if(action==='temp')cmTemperature=!cmTemperature;if(action==='numbers')cmNumbers=!cmNumbers;if(action==='sum')cmSum=!cmSum;if(action==='parity'){const mode=b.dataset.cmParity;if(['even','odd'].includes(mode))cmParity=cmParity===mode?'all':mode;}if(action==='mirror'){tableMirrorPairs=!tableMirrorPairs;renderTableDrawer();return;}if(action==='fort'){cmFort=!cmFort;cmSaveState();cmRender();return;}if(action==='row-numbers'){const id=Number(b.dataset.cmRow);if(cmDrawOrder.has(id)){cmDrawOrder.delete(id);cmIndividual.add(id)}else if(cmIndividual.has(id))cmIndividual.delete(id);else cmIndividual.add(id);}
