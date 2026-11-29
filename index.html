@@ -659,6 +659,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.i
   if(cmPairMode){cmPairNumbers=true;cmPairRowOverrides.clear();}
   const section=$('tableMatrixPanel')?.querySelector('.cm-panel');
   section?.classList.toggle('cm-c-mode',cmPairMode);
+  const toolbarA=section?.querySelector('[data-cm-action="numbers"]');
+  toolbarA?.classList.toggle('active',cmPairMode?cmPairNumbers:cmNumbers);
+  toolbarA?.setAttribute('aria-pressed',String(cmPairMode?cmPairNumbers:cmNumbers));
   cmRender(true);
   return;
  }
