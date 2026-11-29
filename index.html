@@ -60,8 +60,8 @@ button{border:1px solid #315677;border-radius:12px;background:#132e48;color:#fff
 #tableMatrixPanel .cm-panel{width:100%;min-width:0;box-sizing:border-box;padding:5px;margin:6px 0}
 #tableMatrixPanel .cm-scroll{width:100%;overflow-x:hidden}
 #tableMatrixPanel .cm-scroll .cm-table{width:100%;min-width:0;table-layout:fixed}
-#tableMatrixPanel .cm-table .cm-draw{width:15%!important}
-#tableMatrixPanel .cm-table .cm-num{width:6.6%!important}
+#tableMatrixPanel .cm-table .cm-draw{width:19%!important}
+#tableMatrixPanel .cm-table .cm-num{width:6.2%!important}
 #tableMatrixPanel .cm-table .cm-parity{width:4%!important}
 #tableMatrixPanel .cm-table .cm-date{width:15%!important;white-space:nowrap;letter-spacing:-.35px;font-size:clamp(7px,1.85vw,10px)!important}
 #tableMatrixPanel .cm-table td,#tableMatrixPanel .cm-table th{font-size:clamp(8px,2.35vw,12px);height:23px;white-space:nowrap}
@@ -218,10 +218,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #tableMatrixPanel .cm-inline-b{position:absolute;left:1px;top:1px;min-width:12px;height:12px;padding:0 1px;border:1px solid #647d93;border-radius:2px;background:#183449;color:#e2eaf0;font-size:9px;line-height:10px;cursor:pointer;z-index:2}
 #tableMatrixPanel .cm-inline-b.active{background:#17709b;color:white;border-color:#76d5ff}
 /* C is a global two-draw transition view, toggled from any draw label. */
-#tableMatrixPanel .cm-inline-c{position:absolute;left:16px;top:1px;bottom:auto;min-width:12px;height:12px;padding:0 1px;border:1px solid #647d93;border-radius:2px;background:#183449;color:#e2eaf0;font-size:9px;line-height:10px;cursor:pointer;z-index:2}
-#tableMatrixPanel .cm-c-mode .cm-table .cm-draw{width:19%!important}
-#tableMatrixPanel .cm-c-mode .cm-table .cm-num{width:6.2%!important}
-#tableMatrixPanel .cm-c-mode .cm-table td.cm-draw-with-a>span{display:block;padding-top:13px;letter-spacing:-.3px;font-size:clamp(7px,1.9vw,11px)}
+#tableMatrixPanel .cm-inline-c{position:absolute;left:1px;top:16px;bottom:auto;min-width:12px;height:12px;padding:0 1px;border:1px solid #647d93;border-radius:2px;background:#183449;color:#e2eaf0;font-size:9px;line-height:10px;cursor:pointer;z-index:2}
+#tableMatrixPanel .cm-table td.cm-draw-with-a{height:36px!important}
+#tableMatrixPanel .cm-table td.cm-draw-with-a>span{position:absolute;left:18px;right:2px;bottom:3px;display:block;padding:0;margin:0;text-align:right;white-space:nowrap;letter-spacing:-.3px;font-size:clamp(7px,1.9vw,11px);line-height:1.1;pointer-events:none}
 #tableMatrixPanel .cm-inline-c.active{background:#166a52;color:#fff;border-color:#83f8bc}
 #tableMatrixPanel .cm-panel.cm-c-mode:not(.cm-conc-mode) .cm-table tbody tr:not(.cm-empty) td.cm-c-source{box-shadow:inset 0 0 0 3px var(--cm-c-group-stroke)!important}
 #tableMatrixPanel .cm-c-mode .cm-table tbody td.cm-c-source-0{--cm-c-group-stroke:#b67af5}
