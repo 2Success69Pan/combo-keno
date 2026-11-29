@@ -207,6 +207,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 /* Overlay a cyan border; retain the original yellow, gray, group and manual-mark colors. */
 #tableMatrixPanel .cm-panel:not(.cm-conc-mode) .cm-table tbody tr:not(.cm-empty) td.cm-exact-match{position:relative}
 #tableMatrixPanel .cm-panel:not(.cm-conc-mode) .cm-table tbody tr:not(.cm-empty) td.cm-exact-match::before{content:'';position:absolute;inset:1px;z-index:1;border:2px solid #54eaff;border-radius:2px;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(1,17,30,.65),0 0 4px rgba(51,238,255,.45)}
+#tableMatrixPanel .cm-panel:not(.cm-conc-mode) .cm-table tbody tr:not(.cm-empty) td.cm-exact-origin::before{border-width:3px;border-color:#ffda64;box-shadow:inset 0 0 0 1px rgba(0,17,30,.8),0 0 6px rgba(255,225,86,.75)}
+#tableMatrixPanel .cm-panel.cm-exact-mode:not(.cm-conc-mode) .cm-table tbody td[data-cm-exact-key]{cursor:crosshair}
 #tableMatrixPanel .cm-panel:not(.cm-conc-mode) .cm-table tbody td.cm-user-check{position:relative}
 #tableMatrixPanel .cm-panel:not(.cm-conc-mode) .cm-table tbody td.cm-user-check::after{content:'✓';display:block;position:absolute;z-index:2;top:1px;right:1px;min-width:12px;height:12px;line-height:12px;font-size:10px;font-weight:900;text-align:center;color:#fff;background:#09a857;border:1px solid #b8ffd5;border-radius:3px;pointer-events:none;box-shadow:0 0 5px rgba(0,250,100,.4)}
 #tableMatrixPanel .cm-panel:not(.cm-conc-mode) .cm-table tbody td.cm-user-check:empty::after{top:50%;left:50%;right:auto;transform:translate(-50%,-50%)}
@@ -421,6 +423,8 @@ let cmGroupFilter=cmSaved.groupFilter==='all'?'all':([0,1,2,3,4].includes(cmSave
 const cmManualCheckKey='combo-matrix-cell-checks-v1';
 let cmManualCheckMode=false;
 let cmExactMatchMode=false;
+let cmExactSelectedKey=null;
+let cmExactSelectedCell=null;
 let cmPairMode=false;
 let cmPairNumbers=true;
 const cmPairRowOverrides=new Set();
@@ -570,7 +574,7 @@ function cmRender(updateTableOnly=false){
  }
  // Exact matches are WHOLE nonempty cell sets, not overlapping subsets.
  // Follow the numbers actually assigned to cells: standard columns, B order or C pairs.
- const cmExactKeys=new Map(),cmExactFrequencies=new Map();
+ const cmExactKeys=new Map();
  if(cmExactMatchMode&&!cmConcentration){
   for(const d of all){
    const drawId=Number(d.draw);
@@ -591,7 +595,6 @@ function cmRender(updateTableOnly=false){
     if(!numbers.length)continue;
     const key=numbers.slice().sort((a,b)=>a-b).join(',');
     cmExactKeys.set(drawId+':'+n,key);
-    cmExactFrequencies.set(key,(cmExactFrequencies.get(key)||0)+1);
    }
   }
  }
@@ -602,15 +605,15 @@ function cmRender(updateTableOnly=false){
   const nextWin=nextActualWinner.get(Number(draw));
   const fromSelectedGroup=selected&&cmGroupFilter!==null&&cmGroupFilter!=='all'&&nextWin?.col===col;
   const checked=!cmConcentration&&cmManualChecked.has(draw+':'+col);
-  const exactKey=cmExactKeys.get(Number(draw)+':'+col);
-  const exactCount=exactKey?cmExactFrequencies.get(exactKey)||0:0;
-  const exactMatch=cmExactMatchMode&&exactCount>=2;
-  const groupClass=(selected?' cm-occ-selected cm-occ-'+occupancy:'')+(fromSelectedGroup?' cm-occ-next-win':'')+(lateTie?' cm-late-tie':'')+(checked?' cm-user-check':'')+(sourceBucket!==null?' cm-c-source cm-c-source-'+sourceBucket:'')+(exactMatch?' cm-exact-match':'');
+  const exactKey=cmExactMatchMode?cmExactKeys.get(Number(draw)+':'+col):null;
+  const exactMatch=!!(cmExactMatchMode&&cmExactSelectedKey&&exactKey===cmExactSelectedKey);
+  const exactOrigin=exactMatch&&cmExactSelectedCell===Number(draw)+':'+col;
+  const groupClass=(selected?' cm-occ-selected cm-occ-'+occupancy:'')+(fromSelectedGroup?' cm-occ-next-win':'')+(lateTie?' cm-late-tie':'')+(checked?' cm-user-check':'')+(sourceBucket!==null?' cm-c-source cm-c-source-'+sourceBucket:'')+(exactMatch?' cm-exact-match':'')+(exactOrigin?' cm-exact-origin':'');
   const data=occupancy===null?'':' data-cm-occupancy="'+occupancy+'"';
   const heat=trail?' style="--cm-heat:'+heatColor(col)+'"':'';
   const explained=fromSelectedGroup?(title?title+' · ':'')+'Из группы '+(occupancy===4?'4+':occupancy)+' вышел ст'+col+' в следующем тираже №'+nextWin.draw:title;
-  const info=exactMatch?(explained?explained+' · ':'')+'🎯 Полное совпадение: '+exactKey.split(',').join(' ')+' ('+exactCount+' клеток)':explained;
-  return '<td data-cm-draw="'+draw+'" data-cm-col="'+col+'"'+data+(exactMatch?' data-cm-exact="'+exactKey+'"':'')+' class="'+cls+groupClass+'"'+heat+(info?' title="'+info+'"':'')+'>'+(content===null?(mark||hit?col:''):content)+'</td>';
+  const info=exactMatch?(explained?explained+' · ':'')+(exactOrigin?'🎯 Выбрана клетка: ':'🎯 Точное совпадение: ')+exactKey.split(',').join(' '):explained;
+  return '<td data-cm-draw="'+draw+'" data-cm-col="'+col+'"'+data+(exactKey?' data-cm-exact-key="'+exactKey+'"':'')+' class="'+cls+groupClass+'"'+heat+(info?' title="'+info+'"':'')+'>'+(content===null?(mark||hit?col:''):content)+'</td>';
  };
  all.forEach((d,idx)=>{
   const col=cmShownWinner(d),official=drawColumn(d),lateTies=cmConcentration&&cmTie?cmLateTies(d):new Set(),even=(d.balls||[]).filter(n=>Number(n)%2===0).length,sign=even===10?'=':even>10?'II':'I',normalCounts=!cmConcentration?comboColumnCounts(d):null,mirrors=tableMirrorPairs?getTableMirrorPairNumbers(d):new Set(),forts=cmFort?cmFortPairNumbers(d):new Set();
@@ -708,6 +711,16 @@ function cmRender(updateTableOnly=false){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.id==='tableMatrixBtn'){cmOpen=!cmOpen;cmSaveState();cmRender();return}if(b?.id==='tableTrgBtn'){cmTrg=!cmTrg;cmOpen=true;cmSaveState();cmRender();return}if(!cmOpen)return;
  const manualCell=!b&&e.target.closest('#tableMatrixPanel .cm-table tbody td[data-cm-draw][data-cm-col]');
+ if(cmExactMatchMode&&!cmConcentration&&manualCell){
+  const key=manualCell.dataset.cmExactKey;
+  if(key){
+   const selected=manualCell.dataset.cmDraw+':'+manualCell.dataset.cmCol;
+   if(cmExactSelectedCell===selected){cmExactSelectedKey=null;cmExactSelectedCell=null;}
+   else{cmExactSelectedKey=key;cmExactSelectedCell=selected;}
+   cmRender(true);
+  }
+  return;
+ }
  if(cmManualCheckMode&&!cmConcentration&&manualCell){
   const key=manualCell.dataset.cmDraw+':'+manualCell.dataset.cmCol;
   if(cmManualChecked.has(key))cmManualChecked.delete(key);else cmManualChecked.add(key);
@@ -718,6 +731,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.i
  const action=b?.dataset.cmAction;if(action){
  if(action==='pair-view'&&!cmConcentration){
   cmPairMode=!cmPairMode;
+  cmExactSelectedKey=null;cmExactSelectedCell=null;
   if(cmPairMode){cmPairNumbers=true;cmPairRowOverrides.clear();}
   const section=$('tableMatrixPanel')?.querySelector('.cm-panel');
   section?.classList.toggle('cm-c-mode',cmPairMode);
@@ -729,6 +743,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.i
  }
  if(action==='exact-match'&&!cmConcentration){
   cmExactMatchMode=!cmExactMatchMode;
+  cmExactSelectedKey=null;
+  cmExactSelectedCell=null;
   b.classList.toggle('active',cmExactMatchMode);
   b.setAttribute('aria-pressed',String(cmExactMatchMode));
   b.closest('.cm-panel')?.classList.toggle('cm-exact-mode',cmExactMatchMode);
@@ -741,11 +757,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.i
   b.setAttribute('aria-pressed',String(cmManualCheckMode));
   b.closest('.cm-panel')?.classList.toggle('cm-check-mode',cmManualCheckMode);
   return;
- }if(action==='close')cmOpen=false;if(action==='reverse')cmReverse=!cmReverse;if(action==='concentration'){cmConcentration=!cmConcentration;cmSelected=null;cmManualCheckMode=false;cmExactMatchMode=false;cmPairMode=false;cmPairRowOverrides.clear();if(!cmConcentration)cmConcSlot=0;}
+ }if(action==='close')cmOpen=false;if(action==='reverse')cmReverse=!cmReverse;if(action==='concentration'){cmConcentration=!cmConcentration;cmSelected=null;cmManualCheckMode=false;cmExactMatchMode=false;cmExactSelectedKey=null;cmExactSelectedCell=null;cmPairMode=false;cmPairRowOverrides.clear();if(!cmConcentration)cmConcSlot=0;}
 if(action==='tie'&&cmConcentration)cmTie=!cmTie;
 if(action==='conc-slot'&&cmConcentration){const k=Number(b.dataset.cmSlot);if([1,2,3,4].includes(k)){cmConcSlot=cmConcSlot===k?0:k;cmSelected=null;}}
 if(action==='occ-group'&&!cmConcentration){const value=b.dataset.cmGroup==='all'?'all':Number(b.dataset.cmGroup);if(value==='all'||[0,1,2,3,4].includes(value))cmGroupFilter=cmGroupFilter===value?null:value;}if(action==='temp')cmTemperature=!cmTemperature;if(action==='numbers'){if(cmPairMode&&!cmConcentration){cmPairNumbers=!cmPairNumbers;cmPairRowOverrides.clear()}else cmNumbers=!cmNumbers;}if(action==='sum')cmSum=!cmSum;if(action==='parity'){const mode=b.dataset.cmParity;if(['even','odd'].includes(mode))cmParity=cmParity===mode?'all':mode;}if(action==='mirror'){tableMirrorPairs=!tableMirrorPairs;renderTableDrawer();return;}if(action==='fort'){cmFort=!cmFort;cmSaveState();cmRender();return;}if(action==='row-numbers'){const id=Number(b.dataset.cmRow);if(cmPairMode&&!cmConcentration){if(cmPairRowOverrides.has(id))cmPairRowOverrides.delete(id);else cmPairRowOverrides.add(id);}else if(cmDrawOrder.has(id)){cmDrawOrder.delete(id);cmIndividual.add(id)}else if(cmIndividual.has(id))cmIndividual.delete(id);else cmIndividual.add(id);}
-if(action==='row-draw-order'){const id=Number(b.dataset.cmRow);if(cmDrawOrder.has(id))cmDrawOrder.delete(id);else{cmDrawOrder.add(id);cmIndividual.delete(id)}}cmSaveState();if(action==='trg')cmTrg=!cmTrg;if(action==='refresh'){const refresh=$('tableRefreshBtn');refresh?.click();return}cmRender();return}if(b?.dataset.cmClose){cmSelected=null;cmRender();return}const cell=e.target.closest('[data-cm-draw]');if(cell){const draw=Number(cell.dataset.cmDraw),col=Number(cell.dataset.cmCol),latest=Math.max(0,...DRAWS.map(d=>Number(d.draw)||0));if(draw>latest){const storage=cmIsK2()?cmK2FutureMarks:(cmConcentration?cmConcMarks:cmFutureMarks),marks=storage.get(draw)||new Set();if(marks.has(col))marks.delete(col);else marks.add(col);storage.set(draw,marks);cmRender();return}cmSelected={draw,col};cmRender()}});
+if(action==='row-draw-order'){cmExactSelectedKey=null;cmExactSelectedCell=null;const id=Number(b.dataset.cmRow);if(cmDrawOrder.has(id))cmDrawOrder.delete(id);else{cmDrawOrder.add(id);cmIndividual.delete(id)}}cmSaveState();if(action==='trg')cmTrg=!cmTrg;if(action==='refresh'){const refresh=$('tableRefreshBtn');refresh?.click();return}cmRender();return}if(b?.dataset.cmClose){cmSelected=null;cmRender();return}const cell=e.target.closest('[data-cm-draw]');if(cell){const draw=Number(cell.dataset.cmDraw),col=Number(cell.dataset.cmCol),latest=Math.max(0,...DRAWS.map(d=>Number(d.draw)||0));if(draw>latest){const storage=cmIsK2()?cmK2FutureMarks:(cmConcentration?cmConcMarks:cmFutureMarks),marks=storage.get(draw)||new Set();if(marks.has(col))marks.delete(col);else marks.add(col);storage.set(draw,marks);cmRender();return}cmSelected={draw,col};cmRender()}});
 document.addEventListener('change',e=>{if(e.target.id==='cmCount'){cmCount=Number(e.target.value);cmRender()}});
 document.addEventListener('input',e=>{if(e.target.id==='cmEmpty'||e.target.id==='cmReduce'){const n=Number(e.target.value);if(e.target.id==='cmEmpty')cmEmpty=n;else cmReduce=n;const output=e.target.parentElement?.querySelector('output');if(output)output.textContent=n;cmRender(true);}});
 
