@@ -102,8 +102,8 @@ button{border:1px solid #315677;border-radius:12px;background:#132e48;color:#fff
 @media(max-width:600px){#tableMatrixPanel .cm-cell-numbers{font-size:6px;letter-spacing:-.3px}}
 #tableMatrixPanel .cm-cell-sum{display:block;font-size:clamp(8px,2.35vw,12px);font-weight:900;line-height:1.05}
 
-#tableMatrixPanel .cm-table td.cm-draw-with-a{position:relative!important;overflow:visible!important}
-#tableMatrixPanel .cm-inline-a{position:absolute;right:1px;top:1px;min-width:12px;height:12px;padding:0 1px;border:1px solid #647d93;border-radius:2px;background:#183449;color:#e2eaf0;font-size:9px;line-height:10px;cursor:pointer;z-index:2}
+#tableMatrixPanel .cm-table td.cm-draw-with-a{overflow:hidden!important}
+#tableMatrixPanel .cm-inline-a{min-width:12px;height:12px;padding:0 1px;border:1px solid #647d93;border-radius:2px;background:#183449;color:#e2eaf0;font-size:9px;line-height:10px;cursor:pointer;z-index:2}
 #tableMatrixPanel .cm-inline-a.active{background:#188a45;color:white;border-color:#8cf5aa}
 .tableNextDraw{display:block!important;visibility:visible!important;position:relative;z-index:2;margin:10px 0 12px;padding:17px 12px;border:2px solid #4ade80;border-radius:15px;background:#0e1b2d;color:#f4f8ff;text-align:center;font-weight:950;font-size:clamp(21px,5vw,29px);line-height:1.25;min-height:94px;font-variant-numeric:tabular-nums}.tableNextDraw .nextDrawTime{display:block;color:#72df95;font-size:clamp(25px,6vw,34px);margin-top:2px}.tableNextDraw .nextDrawLabel{color:#e7f0fa}
 
@@ -214,13 +214,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #tableMatrixPanel .cm-parity-controls button{border:1px solid #52718c;border-radius:9px;padding:7px 10px;min-height:33px;font-weight:900}
 #tableMatrixPanel .cm-parity-controls button.active{background:#1f754a;border-color:#77e3a4;color:white}
 /* Per-draw order controls: В at left of draw number, А at right. */
-#tableMatrixPanel .cm-table td.cm-draw-with-a{position:relative!important}
-#tableMatrixPanel .cm-inline-b{position:absolute;left:1px;top:1px;min-width:12px;height:12px;padding:0 1px;border:1px solid #647d93;border-radius:2px;background:#183449;color:#e2eaf0;font-size:9px;line-height:10px;cursor:pointer;z-index:2}
+#tableMatrixPanel .cm-inline-b{min-width:12px;height:12px;padding:0 1px;border:1px solid #647d93;border-radius:2px;background:#183449;color:#e2eaf0;font-size:9px;line-height:10px;cursor:pointer;z-index:2}
 #tableMatrixPanel .cm-inline-b.active{background:#17709b;color:white;border-color:#76d5ff}
 /* C is a global two-draw transition view, toggled from any draw label. */
-#tableMatrixPanel .cm-inline-c{position:absolute;left:1px;top:16px;bottom:auto;min-width:12px;height:12px;padding:0 1px;border:1px solid #647d93;border-radius:2px;background:#183449;color:#e2eaf0;font-size:9px;line-height:10px;cursor:pointer;z-index:2}
-#tableMatrixPanel .cm-table td.cm-draw-with-a{height:36px!important}
-#tableMatrixPanel .cm-table td.cm-draw-with-a>span{position:absolute;left:18px;right:2px;bottom:3px;display:block;padding:0;margin:0;text-align:right;white-space:nowrap;letter-spacing:-.3px;font-size:clamp(7px,1.9vw,11px);line-height:1.1;pointer-events:none}
+#tableMatrixPanel .cm-inline-c{min-width:12px;height:12px;padding:0 1px;border:1px solid #647d93;border-radius:2px;background:#183449;color:#e2eaf0;font-size:9px;line-height:10px;cursor:pointer;z-index:2}
+#tableMatrixPanel .cm-table td.cm-draw-with-a{height:58px!important;min-height:58px!important}
 #tableMatrixPanel .cm-inline-c.active{background:#166a52;color:#fff;border-color:#83f8bc}
 #tableMatrixPanel .cm-panel.cm-c-mode:not(.cm-conc-mode) .cm-table tbody tr:not(.cm-empty) td.cm-c-source{box-shadow:inset 0 0 0 3px var(--cm-c-group-stroke)!important}
 #tableMatrixPanel .cm-c-mode .cm-table tbody td.cm-c-source-0{--cm-c-group-stroke:#b67af5}
@@ -237,6 +235,24 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #tableMatrixPanel .cm-conc-mode .cm-table tbody td.cm-late-tie{outline:2px solid #65d8ff;outline-offset:-2px}
 #tableMatrixPanel .cm-tie-bubble{display:flex;align-items:center;justify-content:center;width:18px;height:18px;margin:1px auto 2px;border-radius:50%;background:#126e91;border:2px solid #71dbff;color:#fff;font-size:11px;font-weight:900}
 #tableMatrixPanel [data-cm-action="tie"].active{background:#176e8d;border-color:#65d8ff;color:#fff}
+
+/* Draw label only: B/C | number | A/D */
+#tableMatrixPanel .cm-scroll{overflow-x:auto!important;overscroll-behavior-x:contain}
+#tableMatrixPanel .cm-scroll .cm-table{min-width:488px!important;width:100%!important;table-layout:fixed!important}
+#tableMatrixPanel .cm-table .cm-draw{width:132px!important;min-width:132px!important;max-width:132px!important}
+#tableMatrixPanel .cm-table .cm-num{width:26px!important}
+#tableMatrixPanel .cm-table .cm-parity{width:24px!important}
+#tableMatrixPanel .cm-table .cm-date{width:72px!important}
+#tableMatrixPanel .cm-table thead th.cm-draw,
+#tableMatrixPanel .cm-table tbody td.cm-draw{position:sticky;left:0;z-index:2;background:#092237}
+#tableMatrixPanel .cm-table thead th.cm-draw{z-index:3;background:#15405b}
+#tableMatrixPanel .cm-table tbody td.cm-draw-with-a{width:132px!important;min-width:132px!important;padding:2px!important;height:58px!important;min-height:58px!important}
+#tableMatrixPanel .cm-table .draw-cell{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;align-items:center;column-gap:4px;min-height:58px;width:100%;box-sizing:border-box}
+#tableMatrixPanel .cm-table .draw-left,
+#tableMatrixPanel .cm-table .draw-right{display:flex;flex-direction:column;gap:3px;align-items:center}
+#tableMatrixPanel .cm-table .draw-cell button{position:static;float:none;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:26px!important;min-width:26px;height:26px!important;min-height:26px;padding:0!important;margin:0;border-radius:5px;font-size:13px!important;line-height:1.1;cursor:pointer;touch-action:manipulation}
+#tableMatrixPanel .cm-table .draw-num{display:block;min-width:0;align-self:center;text-align:center;white-space:nowrap;letter-spacing:-.3px;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.1}
+#tableMatrixPanel .cm-table .draw-cell .btn-d{border:1px solid #647d93;background:#183449;color:#e2eaf0}
 </style>
 </head>
 <body>
@@ -602,7 +618,7 @@ function cmRender(updateTableOnly=false){
    }
    return renderCell(n,hit,hit&&idx===latestByCol[n],!hit&&latestByCol[n]>=0&&(cmReverse?idx<latestByCol[n]:idx>latestByCol[n]),false,d.draw,content,title,null,late);
   }).join('');
-  rows.push('<tr><td class="cm-draw cm-draw-with-a"><span>'+d.draw+'</span><button type="button" class="cm-inline-b'+(cmDrawOrder.has(Number(d.draw))?' active':'')+'" data-cm-action="row-draw-order" data-cm-row="'+d.draw+'" aria-pressed="'+cmDrawOrder.has(Number(d.draw))+'" title="В: все 20 чисел подряд по порядку выпадения, независимо от столбцов">В</button><button type="button" class="cm-inline-c'+(cmPairMode?' active':'')+'" data-cm-action="pair-view" aria-pressed="'+cmPairMode+'" title="С: победивший столб и его клетка в предыдущем тираже">С</button><button type="button" class="cm-inline-a'+((cmPairMode&&!cmConcentration?cmPairNumbers!==cmPairRowOverrides.has(Number(d.draw)):cmIndividual.has(Number(d.draw)))?' active':'')+'" data-cm-action="row-numbers" data-cm-row="'+d.draw+'" aria-pressed="'+(cmPairMode&&!cmConcentration?cmPairNumbers!==cmPairRowOverrides.has(Number(d.draw)):cmIndividual.has(Number(d.draw)))+'" title="А: числа этого тиража по возрастанию">А</button></td>'+cells+'<td class="cm-parity">'+sign+'</td><td class="cm-date">'+String(d.date||'').slice(0,5)+' '+String(d.time||'').slice(0,5)+'</td></tr>');
+  rows.push('<tr><td class="cm-draw cm-draw-with-a"><div class="draw-cell"><div class="draw-left"><button type="button" class="cm-inline-b'+(cmDrawOrder.has(Number(d.draw))?' active':'')+'" data-cm-action="row-draw-order" data-cm-row="'+d.draw+'" aria-pressed="'+cmDrawOrder.has(Number(d.draw))+'" title="В: все 20 чисел подряд по порядку выпадения, независимо от столбцов">В</button><button type="button" class="cm-inline-c'+(cmPairMode?' active':'')+'" data-cm-action="pair-view" aria-pressed="'+cmPairMode+'" title="С: победивший столб и его клетка в предыдущем тираже">С</button></div><div class="draw-num">'+d.draw+'</div><div class="draw-right"><button type="button" class="cm-inline-a'+((cmPairMode&&!cmConcentration?cmPairNumbers!==cmPairRowOverrides.has(Number(d.draw)):cmIndividual.has(Number(d.draw)))?' active':'')+'" data-cm-action="row-numbers" data-cm-row="'+d.draw+'" aria-pressed="'+(cmPairMode&&!cmConcentration?cmPairNumbers!==cmPairRowOverrides.has(Number(d.draw)):cmIndividual.has(Number(d.draw)))+'" title="А: числа этого тиража по возрастанию">А</button><button type="button" class="btn-d" data-action="d" title="D: функция будет добавлена позже">D</button></div></div></td>'+cells+'<td class="cm-parity">'+sign+'</td><td class="cm-date">'+String(d.date||'').slice(0,5)+' '+String(d.time||'').slice(0,5)+'</td></tr>');
  });
  const lastDraw=Math.max(0,...DRAWS.map(d=>Number(d.draw)||0));
  for(let gap=1;gap<=cmEmpty;gap++){
