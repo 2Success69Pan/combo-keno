@@ -196,6 +196,15 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 /* Manual checkmarks are overlays, not changes to matrix layout or colors. */
 #tableMatrixPanel .cm-user-check-toggle{min-width:42px;min-height:40px;padding:4px 8px;border:2px solid #398e68;border-radius:9px;background:#17374d;color:#b5ffcf;font-size:20px;font-weight:900;line-height:1;cursor:pointer}
 #tableMatrixPanel .cm-user-check-toggle.active{background:#168c4b!important;border-color:#9fffc0!important;color:#fff!important;box-shadow:0 0 0 1px #53ed86,0 0 9px rgba(63,251,119,.45)}
+/* Align checkmark just above the new target, both in the space beside group buttons. */
+#tableMatrixPanel .cm-match-tools{display:grid;grid-template-rows:repeat(2,36px);gap:4px;align-self:flex-start;margin-left:2px;transform:translateY(-3px)}
+#tableMatrixPanel .cm-match-tools .cm-user-check-toggle,
+#tableMatrixPanel .cm-match-tools .cm-exact-toggle{box-sizing:border-box;width:42px!important;min-width:42px!important;height:36px!important;min-height:36px!important;padding:0!important;display:flex;align-items:center;justify-content:center;line-height:1;font-size:20px}
+#tableMatrixPanel .cm-exact-toggle{border:2px solid #3f829b;border-radius:9px;background:#17374d;color:#d1f7ff;cursor:pointer}
+#tableMatrixPanel .cm-exact-toggle.active{background:#106e86!important;border-color:#8df1ff!important;color:white!important;box-shadow:0 0 0 1px #39bcd5,0 0 8px rgba(48,217,241,.45)}
+/* Overlay a cyan border; retain the original yellow, gray, group and manual-mark colors. */
+#tableMatrixPanel .cm-panel:not(.cm-conc-mode) .cm-table tbody tr:not(.cm-empty) td.cm-exact-match{position:relative}
+#tableMatrixPanel .cm-panel:not(.cm-conc-mode) .cm-table tbody tr:not(.cm-empty) td.cm-exact-match::before{content:'';position:absolute;inset:1px;z-index:1;border:2px solid #54eaff;border-radius:2px;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(1,17,30,.65),0 0 4px rgba(51,238,255,.45)}
 #tableMatrixPanel .cm-panel:not(.cm-conc-mode) .cm-table tbody td.cm-user-check{position:relative}
 #tableMatrixPanel .cm-panel:not(.cm-conc-mode) .cm-table tbody td.cm-user-check::after{content:'✓';display:block;position:absolute;z-index:2;top:1px;right:1px;min-width:12px;height:12px;line-height:12px;font-size:10px;font-weight:900;text-align:center;color:#fff;background:#09a857;border:1px solid #b8ffd5;border-radius:3px;pointer-events:none;box-shadow:0 0 5px rgba(0,250,100,.4)}
 #tableMatrixPanel .cm-panel:not(.cm-conc-mode) .cm-table tbody td.cm-user-check:empty::after{top:50%;left:50%;right:auto;transform:translate(-50%,-50%)}
@@ -409,6 +418,7 @@ let cmParity=['even','odd'].includes(cmSaved.parity)?cmSaved.parity:'all';
 let cmGroupFilter=cmSaved.groupFilter==='all'?'all':([0,1,2,3,4].includes(cmSaved.groupFilter)?cmSaved.groupFilter:null);
 const cmManualCheckKey='combo-matrix-cell-checks-v1';
 let cmManualCheckMode=false;
+let cmExactMatchMode=false;
 let cmPairMode=false;
 let cmPairNumbers=true;
 const cmPairRowOverrides=new Set();
@@ -556,6 +566,33 @@ function cmRender(updateTableOnly=false){
    sources.set(win,cmOccupancyBucket(comboColumnCounts(previous)[win]));
   }
  }
+ // Exact matches are WHOLE nonempty cell sets, not overlapping subsets.
+ // Follow the numbers actually assigned to cells: standard columns, B order or C pairs.
+ const cmExactKeys=new Map(),cmExactFrequencies=new Map();
+ if(cmExactMatchMode&&!cmConcentration){
+  for(const d of all){
+   const drawId=Number(d.draw);
+   const balls=(d.balls||[]).map(Number).filter(v=>Number.isInteger(v)&&v>=1&&v<=80);
+   for(let pos=0;pos<cmOrder.length;pos++){
+    const n=cmOrder[pos];
+    let numbers;
+    if(cmPairMode){
+     if(pairWinners.get(drawId)!==n&&!pairSources.get(drawId)?.has(n))continue;
+     numbers=balls.filter(v=>comboColOf(v)===n);
+    }else if(cmDrawOrder.has(drawId)){
+     const base=Math.floor(balls.length/cmOrder.length),extra=balls.length%cmOrder.length;
+     const start=pos*base+Math.min(pos,extra),size=base+(pos<extra?1:0);
+     numbers=balls.slice(start,start+size);
+    }else{
+     numbers=balls.filter(v=>comboColOf(v)===n);
+    }
+    if(!numbers.length)continue;
+    const key=numbers.slice().sort((a,b)=>a-b).join(',');
+    cmExactKeys.set(drawId+':'+n,key);
+    cmExactFrequencies.set(key,(cmExactFrequencies.get(key)||0)+1);
+   }
+  }
+ }
  const heatColor=n=>'#75591f';
  const renderCell=(col,hit,last,trail,mark,draw,content=null,title='',occupancy=null,lateTie=false,sourceBucket=null)=>{
   const cls=mark?'cm-mark':hit?(last?'cm-hit cm-picked':'cm-hit cm-history'):trail?'cm-trail':'';
@@ -563,11 +600,15 @@ function cmRender(updateTableOnly=false){
   const nextWin=nextActualWinner.get(Number(draw));
   const fromSelectedGroup=selected&&cmGroupFilter!==null&&cmGroupFilter!=='all'&&nextWin?.col===col;
   const checked=!cmConcentration&&cmManualChecked.has(draw+':'+col);
-  const groupClass=(selected?' cm-occ-selected cm-occ-'+occupancy:'')+(fromSelectedGroup?' cm-occ-next-win':'')+(lateTie?' cm-late-tie':'')+(checked?' cm-user-check':'')+(sourceBucket!==null?' cm-c-source cm-c-source-'+sourceBucket:'');
+  const exactKey=cmExactKeys.get(Number(draw)+':'+col);
+  const exactCount=exactKey?cmExactFrequencies.get(exactKey)||0:0;
+  const exactMatch=cmExactMatchMode&&exactCount>=2;
+  const groupClass=(selected?' cm-occ-selected cm-occ-'+occupancy:'')+(fromSelectedGroup?' cm-occ-next-win':'')+(lateTie?' cm-late-tie':'')+(checked?' cm-user-check':'')+(sourceBucket!==null?' cm-c-source cm-c-source-'+sourceBucket:'')+(exactMatch?' cm-exact-match':'');
   const data=occupancy===null?'':' data-cm-occupancy="'+occupancy+'"';
   const heat=trail?' style="--cm-heat:'+heatColor(col)+'"':'';
   const explained=fromSelectedGroup?(title?title+' · ':'')+'Из группы '+(occupancy===4?'4+':occupancy)+' вышел ст'+col+' в следующем тираже №'+nextWin.draw:title;
-  return '<td data-cm-draw="'+draw+'" data-cm-col="'+col+'"'+data+' class="'+cls+groupClass+'"'+heat+(explained?' title="'+explained+'"':'')+'>'+(content===null?(mark||hit?col:''):content)+'</td>';
+  const info=exactMatch?(explained?explained+' · ':'')+'🎯 Полное совпадение: '+exactKey.split(',').join(' ')+' ('+exactCount+' клеток)':explained;
+  return '<td data-cm-draw="'+draw+'" data-cm-col="'+col+'"'+data+(exactMatch?' data-cm-exact="'+exactKey+'"':'')+' class="'+cls+groupClass+'"'+heat+(info?' title="'+info+'"':'')+'>'+(content===null?(mark||hit?col:''):content)+'</td>';
  };
  all.forEach((d,idx)=>{
   const col=cmShownWinner(d),official=drawColumn(d),lateTies=cmConcentration&&cmTie?cmLateTies(d):new Set(),even=(d.balls||[]).filter(n=>Number(n)%2===0).length,sign=even===10?'=':even>10?'II':'I',normalCounts=!cmConcentration?comboColumnCounts(d):null,mirrors=tableMirrorPairs?getTableMirrorPairNumbers(d):new Set(),forts=cmFort?cmFortPairNumbers(d):new Set();
@@ -661,7 +702,7 @@ function cmRender(updateTableOnly=false){
   return '<div class="cm-card"><button type="button" data-cm-close="1">✕</button><b>'+cmK2Label(g)+'</b><p>Тираж №'+d.draw+' · '+(d.date||'—')+' '+(d.time||'—')+'</p><b>Концентрации в этом тираже ('+current.length+')</b>'+details(current)+'<p><b>В предыдущем тираже</b></p>'+details(prev)+'</div>';
  }
  const g=cmGroups(d),previous=DRAWS[DRAWS.findIndex(z=>z.draw===d.draw)-1],previousCounts=cmShownCounts(previous),selectedCount=previousCounts[cmSelected.col]||0,selectedGroup=comboGroupLabel(selectedCount),groupCols=Array.from({length:cmColumns},(_,i)=>i+1).filter(i=>selectedCount>=4?previousCounts[i]>=4:previousCounts[i]===selectedCount),selectedNumbers=(previous?.balls||[]).filter(n=>cmShownGroup(n)===cmSelected.col);return '<div class="cm-card"><button type="button" data-cm-close="1">✕</button><b>ст'+cmSelected.col+'</b><p>Тираж: №'+d.draw+'</p><p>Дата: '+(d.date||'—')+' · Время: '+(d.time||'—')+'</p><p>Вышел из группы: '+selectedGroup+'</p><p>В этой группе были: '+(groupCols.map(v=>'ст'+v).join(' · ')||'—')+'</p><p>Числа выбранного столба в предыдущем тираже: '+(selectedNumbers.join(' · ')||'—')+'</p><b>Группы сейчас</b>'+g.map((a,i)=>'<div>ГР '+(i===4?'4+':i)+': '+(a.join(' · ')||'—')+'</div>').join('')+'</div>'})():'';
- panel.innerHTML='<section class="cm-panel'+(cmConcentration?' cm-conc-mode':'')+(k2?' cm-k2-mode':'')+(cmManualCheckMode&&!cmConcentration?' cm-check-mode':'')+(cmPairMode&&!cmConcentration?' cm-c-mode':'')+'"><div class="cm-toolbar"><b>Матрица столбов</b><button type="button" data-cm-action="numbers" aria-pressed="'+(cmPairMode&&!cmConcentration?cmPairNumbers:cmNumbers)+'" class="'+((cmPairMode&&!cmConcentration?cmPairNumbers:cmNumbers)?'active':'')+'" title="Показать числа тиражей">А</button><select id="cmCount">'+[20,50,100,200,500].map(n=>'<option value="'+n+'" '+(cmCount===n?'selected':'')+'>'+n+'</option>').join('')+'</select><button data-cm-action="close">✕</button><button type="button" data-cm-action="sum" aria-pressed="'+cmSum+'" class="'+(cmSum?'active':'')+'" title="Сумма чисел по столбцам с учётом ЧЁТ / НЕЧЁТ">СУМ</button><button type="button" data-cm-action="mirror" aria-pressed="'+tableMirrorPairs+'" class="'+(tableMirrorPairs?'active':'')+'" title="🪞 Подсветить зеркальные пары в тиражах и матрице">🪞</button><button type="button" data-cm-action="fort" aria-pressed="'+cmFort+'" class="'+(cmFort?'active':'')+'" title="Форт: подсветить пары n и 81−n в одном тираже">ФОРТ</button><button data-cm-action="refresh">⟳ Обновить</button><button data-cm-action="reverse">↑↓ Перевернуть</button><button data-cm-action="temp" class="'+(cmTemperature?'active':'')+'">🌡 Температура</button><button data-cm-action="trg" class="'+(cmTrg?'active':'')+'">🔺 TRG</button>'+cmParityControlsHTML()+cmOccupancyControlsHTML()+(!cmConcentration?'<button type="button" data-cm-action="manual-check" class="cm-user-check-toggle'+(cmManualCheckMode?' active':'')+'" aria-pressed="'+cmManualCheckMode+'" title="Ручные галочки: включить и нажимать любые клетки">✓</button>':'')+'</div><div class="cm-toolbar"><button type="button" data-cm-action="concentration" aria-pressed="'+cmConcentration+'" class="'+(cmConcentration?'active':'')+'" title="КОНЦ: 9 групп, шаг 9; кружок — официальный столб 1–10">▦ КОНЦ</button>'+(cmConcentration?'<span class="cm-conc-slots" role="group" aria-label="Варианты концентрации К1–К4">'+[1,2,3,4].map(k=>'<button type="button" data-cm-action="conc-slot" data-cm-slot="'+k+'" aria-pressed="'+(cmConcSlot===k)+'" class="'+(cmConcSlot===k?'active':'')+'" title="'+(k===1?'К1: порядок столбцов 1 2 4 8 7 5 9 6 3':(k===2?'К2: группы ГР0, ГР1, ГР2, ГР3, ГР4, ГР4+':'Отдельная концентрация К'+k+' — схема будет добавлена позже'))+'">К'+k+'</button>').join('')+'</span>':'')+(cmConcentration?'<button type="button" data-cm-action="tie" aria-pressed="'+cmTie+'" class="'+(cmTie?'active':'')+'" title="Ничья: концентрации с тем же максимумом, собравшиеся позже основной">Ничья</button>':'')+'</div><div class="cm-toolbar"><label>Пустые строки <input id="cmEmpty" type="range" min="0" max="10" value="'+cmEmpty+'"><output>'+cmEmpty+'</output></label><label>Сократить частоту <input id="cmReduce" type="range" min="0" max="20" value="'+cmReduce+'"><output>'+cmReduce+'</output></label></div><div class="cm-note">Новые тиражи '+(cmReverse?'наверху':'внизу')+' · серый — история · жёлтый — последний столб · зелёный — отметка'+(k2?' · К2: 9 столбцов распределены по ГР0/1/2/3/4/4+. В клетках номера концентраций, А показывает их числа.':(cmConcentration?' · КОНЦ: 9 групп, кружок — ст1–10':''))+'</div><div class="cm-scroll"><table class="cm-table"><thead><tr><th class="cm-draw">Тираж</th>'+heads+'<th class="cm-parity">Св</th></tr></thead><tbody>'+rows.join('')+'</tbody><tfoot>'+footer+'</tfoot></table></div>'+card+'</section>';
+ panel.innerHTML='<section class="cm-panel'+(cmConcentration?' cm-conc-mode':'')+(k2?' cm-k2-mode':'')+(cmManualCheckMode&&!cmConcentration?' cm-check-mode':'')+(cmPairMode&&!cmConcentration?' cm-c-mode':'')+(cmExactMatchMode&&!cmConcentration?' cm-exact-mode':'')+'"><div class="cm-toolbar"><b>Матрица столбов</b><button type="button" data-cm-action="numbers" aria-pressed="'+(cmPairMode&&!cmConcentration?cmPairNumbers:cmNumbers)+'" class="'+((cmPairMode&&!cmConcentration?cmPairNumbers:cmNumbers)?'active':'')+'" title="Показать числа тиражей">А</button><select id="cmCount">'+[20,50,100,200,500].map(n=>'<option value="'+n+'" '+(cmCount===n?'selected':'')+'>'+n+'</option>').join('')+'</select><button data-cm-action="close">✕</button><button type="button" data-cm-action="sum" aria-pressed="'+cmSum+'" class="'+(cmSum?'active':'')+'" title="Сумма чисел по столбцам с учётом ЧЁТ / НЕЧЁТ">СУМ</button><button type="button" data-cm-action="mirror" aria-pressed="'+tableMirrorPairs+'" class="'+(tableMirrorPairs?'active':'')+'" title="🪞 Подсветить зеркальные пары в тиражах и матрице">🪞</button><button type="button" data-cm-action="fort" aria-pressed="'+cmFort+'" class="'+(cmFort?'active':'')+'" title="Форт: подсветить пары n и 81−n в одном тираже">ФОРТ</button><button data-cm-action="refresh">⟳ Обновить</button><button data-cm-action="reverse">↑↓ Перевернуть</button><button data-cm-action="temp" class="'+(cmTemperature?'active':'')+'">🌡 Температура</button><button data-cm-action="trg" class="'+(cmTrg?'active':'')+'">🔺 TRG</button>'+cmParityControlsHTML()+cmOccupancyControlsHTML()+(!cmConcentration?'<span class="cm-match-tools" role="group" aria-label="Ручные отметки и точные совпадения"><button type="button" data-cm-action="manual-check" class="cm-user-check-toggle'+(cmManualCheckMode?' active':'')+'" aria-pressed="'+cmManualCheckMode+'" title="Ручные галочки: включить и нажимать любые клетки">✓</button><button type="button" data-cm-action="exact-match" class="cm-exact-toggle'+(cmExactMatchMode?' active':'')+'" aria-pressed="'+cmExactMatchMode+'" title="🎯 Совпадения только полностью одинаковых наборов чисел внутри клеток">🎯</button></span>':'')+'</div><div class="cm-toolbar"><button type="button" data-cm-action="concentration" aria-pressed="'+cmConcentration+'" class="'+(cmConcentration?'active':'')+'" title="КОНЦ: 9 групп, шаг 9; кружок — официальный столб 1–10">▦ КОНЦ</button>'+(cmConcentration?'<span class="cm-conc-slots" role="group" aria-label="Варианты концентрации К1–К4">'+[1,2,3,4].map(k=>'<button type="button" data-cm-action="conc-slot" data-cm-slot="'+k+'" aria-pressed="'+(cmConcSlot===k)+'" class="'+(cmConcSlot===k?'active':'')+'" title="'+(k===1?'К1: порядок столбцов 1 2 4 8 7 5 9 6 3':(k===2?'К2: группы ГР0, ГР1, ГР2, ГР3, ГР4, ГР4+':'Отдельная концентрация К'+k+' — схема будет добавлена позже'))+'">К'+k+'</button>').join('')+'</span>':'')+(cmConcentration?'<button type="button" data-cm-action="tie" aria-pressed="'+cmTie+'" class="'+(cmTie?'active':'')+'" title="Ничья: концентрации с тем же максимумом, собравшиеся позже основной">Ничья</button>':'')+'</div><div class="cm-toolbar"><label>Пустые строки <input id="cmEmpty" type="range" min="0" max="10" value="'+cmEmpty+'"><output>'+cmEmpty+'</output></label><label>Сократить частоту <input id="cmReduce" type="range" min="0" max="20" value="'+cmReduce+'"><output>'+cmReduce+'</output></label></div><div class="cm-note">Новые тиражи '+(cmReverse?'наверху':'внизу')+' · серый — история · жёлтый — последний столб · зелёный — отметка'+(k2?' · К2: 9 столбцов распределены по ГР0/1/2/3/4/4+. В клетках номера концентраций, А показывает их числа.':(cmConcentration?' · КОНЦ: 9 групп, кружок — ст1–10':''))+'</div><div class="cm-scroll"><table class="cm-table"><thead><tr><th class="cm-draw">Тираж</th>'+heads+'<th class="cm-parity">Св</th></tr></thead><tbody>'+rows.join('')+'</tbody><tfoot>'+footer+'</tfoot></table></div>'+card+'</section>';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.id==='tableMatrixBtn'){cmOpen=!cmOpen;cmSaveState();cmRender();return}if(b?.id==='tableTrgBtn'){cmTrg=!cmTrg;cmOpen=true;cmSaveState();cmRender();return}if(!cmOpen)return;
  const manualCell=!b&&e.target.closest('#tableMatrixPanel .cm-table tbody td[data-cm-draw][data-cm-col]');
@@ -684,13 +725,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.i
   cmRender(true);
   return;
  }
+ if(action==='exact-match'&&!cmConcentration){
+  cmExactMatchMode=!cmExactMatchMode;
+  b.classList.toggle('active',cmExactMatchMode);
+  b.setAttribute('aria-pressed',String(cmExactMatchMode));
+  b.closest('.cm-panel')?.classList.toggle('cm-exact-mode',cmExactMatchMode);
+  cmRender(true);
+  return;
+ }
  if(action==='manual-check'&&!cmConcentration){
   cmManualCheckMode=!cmManualCheckMode;
   b.classList.toggle('active',cmManualCheckMode);
   b.setAttribute('aria-pressed',String(cmManualCheckMode));
   b.closest('.cm-panel')?.classList.toggle('cm-check-mode',cmManualCheckMode);
   return;
- }if(action==='close')cmOpen=false;if(action==='reverse')cmReverse=!cmReverse;if(action==='concentration'){cmConcentration=!cmConcentration;cmSelected=null;cmManualCheckMode=false;cmPairMode=false;cmPairRowOverrides.clear();if(!cmConcentration)cmConcSlot=0;}
+ }if(action==='close')cmOpen=false;if(action==='reverse')cmReverse=!cmReverse;if(action==='concentration'){cmConcentration=!cmConcentration;cmSelected=null;cmManualCheckMode=false;cmExactMatchMode=false;cmPairMode=false;cmPairRowOverrides.clear();if(!cmConcentration)cmConcSlot=0;}
 if(action==='tie'&&cmConcentration)cmTie=!cmTie;
 if(action==='conc-slot'&&cmConcentration){const k=Number(b.dataset.cmSlot);if([1,2,3,4].includes(k)){cmConcSlot=cmConcSlot===k?0:k;cmSelected=null;}}
 if(action==='occ-group'&&!cmConcentration){const value=b.dataset.cmGroup==='all'?'all':Number(b.dataset.cmGroup);if(value==='all'||[0,1,2,3,4].includes(value))cmGroupFilter=cmGroupFilter===value?null:value;}if(action==='temp')cmTemperature=!cmTemperature;if(action==='numbers'){if(cmPairMode&&!cmConcentration){cmPairNumbers=!cmPairNumbers;cmPairRowOverrides.clear()}else cmNumbers=!cmNumbers;}if(action==='sum')cmSum=!cmSum;if(action==='parity'){const mode=b.dataset.cmParity;if(['even','odd'].includes(mode))cmParity=cmParity===mode?'all':mode;}if(action==='mirror'){tableMirrorPairs=!tableMirrorPairs;renderTableDrawer();return;}if(action==='fort'){cmFort=!cmFort;cmSaveState();cmRender();return;}if(action==='row-numbers'){const id=Number(b.dataset.cmRow);if(cmPairMode&&!cmConcentration){if(cmPairRowOverrides.has(id))cmPairRowOverrides.delete(id);else cmPairRowOverrides.add(id);}else if(cmDrawOrder.has(id)){cmDrawOrder.delete(id);cmIndividual.add(id)}else if(cmIndividual.has(id))cmIndividual.delete(id);else cmIndividual.add(id);}
