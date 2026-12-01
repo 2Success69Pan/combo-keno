@@ -3,11 +3,13 @@
 const ID='m2RowsPanel',KEY='combo-m2-rows-v1';
 const q=id=>document.getElementById(id);
 const settings=(()=>{try{return JSON.parse(sessionStorage.getItem(KEY)||'{}')||{}}catch{return {}}})();
-const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,unitsOnly:false},settings);
+const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,unitsOnly:false,act:false,actDigits:[]},settings);
 const marks=new Set(Array.isArray(st.marks)?st.marks:[]);
 const visibleRows=new Set(Array.isArray(st.perDraw)?st.perDraw.map(Number):[]);
 const orderedRows=new Set(Array.isArray(st.order)?st.order.map(Number):[]);
-const save=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({...st,marks:[...marks],perDraw:[...visibleRows],order:[...orderedRows]}))}catch(e){}};
+const actDigits=new Set(Array.isArray(st.actDigits)?st.actDigits.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=9):[]);
+if(!st.unitsOnly)st.act=false;
+const save=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({...st,marks:[...marks],perDraw:[...visibleRows],order:[...orderedRows],actDigits:[...actDigits]}))}catch(e){}};
 const esc=t=>String(t??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const valid=d=>d&&Number.isSafeInteger(Number(d.draw))&&Array.isArray(d.balls)&&d.balls.length===20&&d.balls.every(n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=80)&&new Set(d.balls.map(Number)).size===20;
 const rowOf=n=>Math.floor((Number(n)-1)/10)+1;
@@ -46,7 +48,7 @@ function markup(){
  btn('refresh','⟳ Обновить')+btn('reverse','↑↓ Перевернуть')+btn('temp','🌡 Температура',st.temp)+btn('trg','🔺 TRG',st.trg)+
  btn('even','ЧЁТ',st.even==='even')+btn('odd','НЕЧЁТ',st.even==='odd')+'</div>';
  const filter='<div class="m2-toolbar m2-filters"><span class="m2-caption">Чисел в строке</span>'+[0,1,2,3,4,'all'].map(n=>btn('filter',n==='all'?'ВСЕ':n===4?'4+':n,st.filter===n,'data-value="'+n+'"')).join('')+'</div>';
- const sliders='<div class="m2-sliders"><label>Пустые строки <input id="m2Empty" type="range" min="0" max="10" value="'+st.empty+'"><output>'+st.empty+'</output></label><label>Сократить частоту <input id="m2Reduce" type="range" min="0" max="20" value="'+st.reduce+'"><output>'+st.reduce+'</output></label>'+btn('units','01',st.unitsOnly,'title="Скрыть десятки / вернуть полные числа" aria-label="Показывать только единицы"')+'</div>';
+ const sliders='<div class="m2-sliders"><label>Пустые строки <input id="m2Empty" type="range" min="0" max="10" value="'+st.empty+'"><output>'+st.empty+'</output></label><label>Сократить частоту <input id="m2Reduce" type="range" min="0" max="20" value="'+st.reduce+'"><output>'+st.reduce+'</output></label><span class="m2-act-tools">'+btn('act','АКТ',st.unitsOnly&&st.act,st.unitsOnly?'title="АКТ: нажмите на цифру в матрице для подсветки всех её повторений"':'disabled title="Сначала включите 01"')+btn('units','01',st.unitsOnly,'title="Скрыть десятки / вернуть полные числа" aria-label="Показывать только единицы"')+'</span></div>';
  const fmax=Math.max(1,...freq.slice(1));
  const th='<thead><tr><th>Тираж</th>'+Array.from({length:8},(_,i)=>'<th>стр'+(i+1)+'<small>'+String(i*10+1).padStart(2,'0')+'–'+(i+1)*10+'</small></th>').join('')+'<th>ст</th><th>Дата/время</th></tr></thead>';
  const body=draws.map((d,i)=>{
@@ -65,7 +67,10 @@ function markup(){
     if(colOf(n)===win)classes.push('winner-number');
     if(mirrors.has(n))classes.push('mirror-number');
     if(fort.has(n))classes.push('fort-number');
-    return '<span class="m2-number '+classes.join(' ')+'" title="'+(orderedRows.has(Number(d.draw))?'Выпал №'+(d.balls.indexOf(n)+1)+': ':'')+n+'">'+(orderedRows.has(Number(d.draw))?'<sup>'+(d.balls.indexOf(n)+1)+'</sup>':'')+displayNumber(n)+'</span>';
+    const digit=Number(n)%10,actEnabled=st.unitsOnly&&st.act;
+    if(actEnabled&&actDigits.has(digit))classes.push('m2-act-match');
+    const actAttrs=actEnabled?' data-m2-act-digit="'+digit+'" role="button" tabindex="0" aria-pressed="'+actDigits.has(digit)+'"':'';
+    return '<span class="m2-number '+classes.join(' ')+'"'+actAttrs+' title="'+(orderedRows.has(Number(d.draw))?'Выпал №'+(d.balls.indexOf(n)+1)+': ':'')+n+'">'+(orderedRows.has(Number(d.draw))?'<sup>'+(d.balls.indexOf(n)+1)+'</sup>':'')+displayNumber(n)+'</span>';
    }).join(st.unitsOnly?'<br>':' '):''));
    return '<td data-m2-cell="'+d.draw+':'+k+'" data-m2-row="'+k+'" data-m2-count="'+occupied+'" class="'+color+filtered+'">'+cellsText+'</td>';
   }).join('');
@@ -108,7 +113,20 @@ function applyOccupancyFilter(root){
 }
 document.addEventListener('click',e=>{
  const root=q(ID);if(!root||root.hidden||!root.contains(e.target))return;
- const b=e.target.closest('[data-m2]'),winnerCell=e.target.closest('[data-m2-winning]'),cell=e.target.closest('[data-m2-cell]');
+ const b=e.target.closest('[data-m2]'),winnerCell=e.target.closest('[data-m2-winning]'),cell=e.target.closest('[data-m2-cell]'),digitNode=e.target.closest('[data-m2-act-digit]');
+ if(st.unitsOnly&&st.act&&digitNode&&!b){
+  const digit=Number(digitNode.dataset.m2ActDigit);
+  if(Number.isInteger(digit)&&digit>=0&&digit<=9){
+   if(actDigits.has(digit))actDigits.delete(digit);else actDigits.add(digit);
+   root.querySelectorAll('[data-m2-act-digit]').forEach(node=>{
+    const matched=actDigits.has(Number(node.dataset.m2ActDigit));
+    node.classList.toggle('m2-act-match',matched);
+    node.setAttribute('aria-pressed',String(matched));
+   });
+   save();
+  }
+  return;
+ }
  if(winnerCell&&!b){
   const selected=Number(winnerCell.dataset.m2Winning);
   if(Number.isInteger(selected)&&selected>=1&&selected<=10){
@@ -118,14 +136,22 @@ document.addEventListener('click',e=>{
   }
   return;
  }
- if(cell&&!b){const key=cell.dataset.m2Cell;marks.has(key)?marks.delete(key):marks.add(key);persistRender();return}
+ if(cell&&!b){if(st.act&&st.unitsOnly)return;const key=cell.dataset.m2Cell;marks.has(key)?marks.delete(key):marks.add(key);persistRender();return}
  if(!b)return;
  const act=b.dataset.m2,val=b.dataset.value,id=Number(b.dataset.draw);
  if(act==='close'){if(typeof setMatrixSlotMode==='function')setMatrixSlotMode(2);return}
  if(act==='refresh'){markup();return}
  if(act==='numbers')st.numbers=!st.numbers;
  if(act==='sum')st.sum=!st.sum;
- if(act==='units')st.unitsOnly=!st.unitsOnly;
+ if(act==='units'){
+  st.unitsOnly=!st.unitsOnly;
+  if(!st.unitsOnly){st.act=false;actDigits.clear()}
+ }
+ if(act==='act'){
+  if(!st.unitsOnly)return;
+  st.act=!st.act;
+  actDigits.clear();
+ }
  if(act==='mirror')st.mirror=!st.mirror;
  if(act==='fort')st.fort=!st.fort;
  if(act==='reverse')st.reverse=!st.reverse;
@@ -146,6 +172,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  const root=q(ID);if(!root||root.hidden||!root.contains(e.target))return;
+ const number=e.target.closest('[data-m2-act-digit]');
+ if(number&&st.unitsOnly&&st.act&&(e.key==='Enter'||e.key===' ')){
+  e.preventDefault();number.click();return;
+ }
  const cell=e.target.closest('[data-m2-winning]');
  if(cell&&(e.key==='Enter'||e.key===' ')){
   e.preventDefault();cell.click();
@@ -172,7 +202,9 @@ const style=document.createElement('style');style.id='m2RowsStyle';style.textCon
  '#m2RowsPanel .m2-caption{font-size:11px;color:#c4d8e8}',
  '#m2RowsPanel .m2-sliders{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:5px 0;align-items:center}',
  '#m2RowsPanel .m2-sliders label{grid-column:1}',
- '#m2RowsPanel .m2-sliders button[data-m2=units]{grid-column:2;grid-row:1 / span 2;min-width:44px;min-height:40px;padding:7px;border:1px solid #416480;border-radius:8px;background:#173851;color:#eef7ff;font-weight:800;font-size:14px;align-self:center}',
+ '#m2RowsPanel .m2-sliders .m2-act-tools{grid-column:2;grid-row:1 / span 2;display:flex;align-items:center;gap:5px;align-self:center}',
+ '#m2RowsPanel .m2-sliders .m2-act-tools button{min-width:43px;min-height:40px;padding:5px;border:1px solid #416480;border-radius:8px;background:#173851;color:#eef7ff;font-weight:800;font-size:13px}',
+ '#m2RowsPanel .m2-sliders .m2-act-tools button:disabled{opacity:.55;cursor:not-allowed}',
  '#m2RowsPanel .m2-sliders label{display:flex;align-items:center;gap:5px;font-size:11px}',
  '#m2RowsPanel input[type=range]{width:92px;accent-color:#b66af4}',
  '#m2RowsPanel .m2-info{font-size:10px;color:#b4cddd;margin:6px 0}',
@@ -195,6 +227,8 @@ const style=document.createElement('style');style.id='m2RowsStyle';style.textCon
  '#m2RowsPanel .m2-draw button[data-m2=order]{left:1px}',
  '#m2RowsPanel .m2-draw button[data-m2=showrow]{right:1px}',
  '#m2RowsPanel .m2-number{display:inline-block;margin:1px;padding:1px;border-radius:4px;font-weight:750;white-space:nowrap}',
+ '#m2RowsPanel .m2-number[data-m2-act-digit]{cursor:pointer;touch-action:manipulation}',
+ '#m2RowsPanel .m2-number.m2-act-match{outline:2px solid #65ebff!important;outline-offset:0px;text-decoration:underline;text-decoration-thickness:2px;font-weight:900}',
  '#m2RowsPanel .m2-number sup{font-size:7px;vertical-align:super;color:inherit}',
  '#m2RowsPanel .m2-number.winner-number{background:#12844f;color:white;border:1px solid #60f5a3}',
  '#m2RowsPanel .m2-number.mirror-number{box-shadow:inset 0 0 0 2px #ff5a61}',
