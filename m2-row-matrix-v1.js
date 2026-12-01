@@ -3,7 +3,7 @@
 const ID='m2RowsPanel',KEY='combo-m2-rows-v1';
 const q=id=>document.getElementById(id);
 const settings=(()=>{try{return JSON.parse(sessionStorage.getItem(KEY)||'{}')||{}}catch{return {}}})();
-const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false},settings);
+const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,unitsOnly:false},settings);
 const marks=new Set(Array.isArray(st.marks)?st.marks:[]);
 const visibleRows=new Set(Array.isArray(st.perDraw)?st.perDraw.map(Number):[]);
 const orderedRows=new Set(Array.isArray(st.order)?st.order.map(Number):[]);
@@ -31,6 +31,7 @@ function fortSet(d){
  if(typeof cmFortPairNumbers==='function')return cmFortPairNumbers(d);
  const set=new Set(d.balls.map(Number));return new Set([...set].filter(n=>set.has(81-n)));
 }
+const displayNumber=n=>st.unitsOnly?String(Number(n)%10):String(n).padStart(2,'0');
 const label=(n,kind)=>'<span class="m2-num '+kind+'">'+String(n).padStart(2,'0')+'</span>';
 function markup(){
  const root=q(ID);if(!root)return;
@@ -45,7 +46,7 @@ function markup(){
  btn('refresh','⟳ Обновить')+btn('reverse','↑↓ Перевернуть')+btn('temp','🌡 Температура',st.temp)+btn('trg','🔺 TRG',st.trg)+
  btn('even','ЧЁТ',st.even==='even')+btn('odd','НЕЧЁТ',st.even==='odd')+'</div>';
  const filter='<div class="m2-toolbar m2-filters"><span class="m2-caption">Чисел в строке</span>'+[0,1,2,3,4,'all'].map(n=>btn('filter',n==='all'?'ВСЕ':n===4?'4+':n,st.filter===n,'data-value="'+n+'"')).join('')+'</div>';
- const sliders='<div class="m2-sliders"><label>Пустые строки <input id="m2Empty" type="range" min="0" max="10" value="'+st.empty+'"><output>'+st.empty+'</output></label><label>Сократить частоту <input id="m2Reduce" type="range" min="0" max="20" value="'+st.reduce+'"><output>'+st.reduce+'</output></label></div>';
+ const sliders='<div class="m2-sliders"><label>Пустые строки <input id="m2Empty" type="range" min="0" max="10" value="'+st.empty+'"><output>'+st.empty+'</output></label><label>Сократить частоту <input id="m2Reduce" type="range" min="0" max="20" value="'+st.reduce+'"><output>'+st.reduce+'</output></label>'+btn('units','01',st.unitsOnly,'title="Скрыть десятки / вернуть полные числа" aria-label="Показывать только единицы"')+'</div>';
  const fmax=Math.max(1,...freq.slice(1));
  const th='<thead><tr><th>Тираж</th>'+Array.from({length:8},(_,i)=>'<th>стр'+(i+1)+'<small>'+String(i*10+1).padStart(2,'0')+'–'+(i+1)*10+'</small></th>').join('')+'<th>ст</th><th>Дата/время</th></tr></thead>';
  const body=draws.map((d,i)=>{
@@ -64,7 +65,7 @@ function markup(){
     if(colOf(n)===win)classes.push('winner-number');
     if(mirrors.has(n))classes.push('mirror-number');
     if(fort.has(n))classes.push('fort-number');
-    return '<span class="m2-number '+classes.join(' ')+'" title="'+(orderedRows.has(Number(d.draw))?'Выпал №'+(d.balls.indexOf(n)+1)+': ':'')+n+'">'+(orderedRows.has(Number(d.draw))?'<sup>'+(d.balls.indexOf(n)+1)+'</sup>':'')+String(n).padStart(2,'0')+'</span>';
+    return '<span class="m2-number '+classes.join(' ')+'" title="'+(orderedRows.has(Number(d.draw))?'Выпал №'+(d.balls.indexOf(n)+1)+': ':'')+n+'">'+(orderedRows.has(Number(d.draw))?'<sup>'+(d.balls.indexOf(n)+1)+'</sup>':'')+displayNumber(n)+'</span>';
    }).join(' '):''));
    return '<td data-m2-cell="'+d.draw+':'+k+'" data-m2-row="'+k+'" data-m2-count="'+occupied+'" class="'+color+filtered+'">'+cellsText+'</td>';
   }).join('');
@@ -124,6 +125,7 @@ document.addEventListener('click',e=>{
  if(act==='refresh'){markup();return}
  if(act==='numbers')st.numbers=!st.numbers;
  if(act==='sum')st.sum=!st.sum;
+ if(act==='units')st.unitsOnly=!st.unitsOnly;
  if(act==='mirror')st.mirror=!st.mirror;
  if(act==='fort')st.fort=!st.fort;
  if(act==='reverse')st.reverse=!st.reverse;
@@ -168,7 +170,9 @@ const style=document.createElement('style');style.id='m2RowsStyle';style.textCon
  '#m2RowsPanel .m2-toolbar button,#m2RowsPanel .m2-toolbar select{min-height:38px;padding:7px;border:1px solid #416480;border-radius:8px;background:#173851;color:#eef7ff;font-weight:800;font-size:12px}',
  '#m2RowsPanel button.active{background:#207048!important;border-color:#74e5a3!important;color:white!important}',
  '#m2RowsPanel .m2-caption{font-size:11px;color:#c4d8e8}',
- '#m2RowsPanel .m2-sliders{display:flex;flex-wrap:wrap;gap:8px;margin:5px 0}',
+ '#m2RowsPanel .m2-sliders{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:5px 0;align-items:center}',
+ '#m2RowsPanel .m2-sliders label{grid-column:1}',
+ '#m2RowsPanel .m2-sliders button[data-m2=units]{grid-column:2;grid-row:1 / span 2;min-width:44px;min-height:40px;padding:7px;border:1px solid #416480;border-radius:8px;background:#173851;color:#eef7ff;font-weight:800;font-size:14px;align-self:center}',
  '#m2RowsPanel .m2-sliders label{display:flex;align-items:center;gap:5px;font-size:11px}',
  '#m2RowsPanel input[type=range]{width:92px;accent-color:#b66af4}',
  '#m2RowsPanel .m2-info{font-size:10px;color:#b4cddd;margin:6px 0}',
