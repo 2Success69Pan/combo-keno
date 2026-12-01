@@ -66,7 +66,7 @@ function markup(){
     if(mirrors.has(n))classes.push('mirror-number');
     if(fort.has(n))classes.push('fort-number');
     return '<span class="m2-number '+classes.join(' ')+'" title="'+(orderedRows.has(Number(d.draw))?'Выпал №'+(d.balls.indexOf(n)+1)+': ':'')+n+'">'+(orderedRows.has(Number(d.draw))?'<sup>'+(d.balls.indexOf(n)+1)+'</sup>':'')+displayNumber(n)+'</span>';
-   }).join(' '):''));
+   }).join(st.unitsOnly?'<br>':' '):''));
    return '<td data-m2-cell="'+d.draw+':'+k+'" data-m2-row="'+k+'" data-m2-count="'+occupied+'" class="'+color+filtered+'">'+cellsText+'</td>';
   }).join('');
   const parity=d.balls.filter(x=>x%2===0).length;
