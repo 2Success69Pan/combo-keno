@@ -3,9 +3,30 @@
 const KEY='combo-m1-config-v1',ARCH='combo-m1-archive-v1',PENDING='combo-m1-pending-v1';
 const el=id=>document.getElementById(id);
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const state=Object.assign({depth:50,reverse:true,filter:'all',focus:0,svMode:'columns',archive:false,fort:true,parity:'all',sum:false,numbers:true,reduce:0,marks:[]},read(KEY,{}));
+const state=Object.assign({depth:50,reverse:true,filter:'all',focus:0,svMode:'columns',archive:false,fort:true,parity:'all',sum:false,numbers:true,reduce:0,marks:[],checkMode:false,checks:[],unitsOnly:false,act:false,actDigits:[]},read(KEY,{}));
+const checks=new Set(Array.isArray(state.checks)?state.checks.filter(k=>typeof k==='string'&&/^\d+:[1-9]$/.test(k)):[]);
+const actDigits=new Set(Array.isArray(state.actDigits)?state.actDigits.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=9):[]);
+if(!state.unitsOnly){state.act=false;actDigits.clear()}
+const actEnabled=()=>state.unitsOnly&&state.act;
+function toggleCheck(cell){
+ const key=cell.dataset.m1Cell;
+ if(checks.has(key))checks.delete(key);else checks.add(key);
+ cell.classList.toggle('m1-checked',checks.has(key));
+ cell.setAttribute('aria-checked',String(checks.has(key)));
+ save();
+}
+function toggleDigit(root,digit){
+ if(!Number.isInteger(digit)||digit<0||digit>9)return;
+ if(actDigits.has(digit))actDigits.delete(digit);else actDigits.add(digit);
+ root.querySelectorAll('[data-m1-act-digit]').forEach(node=>{
+  const match=actDigits.has(Number(node.dataset.m1ActDigit));
+  node.classList.toggle('m1-act-match',match);
+  node.setAttribute('aria-pressed',String(match));
+ });
+ save();
+}
 let records=Array.isArray(read(ARCH,[]))?read(ARCH,[]):[],pending=read(PENDING,null);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...state,checks:[...checks],actDigits:[...actDigits]}))}catch{}};
 const saveRecords=()=>{try{localStorage.setItem(ARCH,JSON.stringify(records));localStorage.setItem(PENDING,JSON.stringify(pending))}catch{}};
 const c=n=>((Number(n)-1)%9)+1, valid=d=>d&&Number.isSafeInteger(Number(d.draw))&&Array.isArray(d.balls)&&d.balls.length===20&&d.balls.every(n=>Number.isInteger(Number(n))&&n>=1&&n<=80);
 const draws=()=>typeof DRAWS==='undefined'?[]:DRAWS.filter(valid).slice().sort((a,b)=>a.draw-b.draw);
@@ -70,10 +91,15 @@ function row(d,previous,waterfall){
   const isWinner=winner===k;
   const isLatest=isWinner&&waterfall.latest[k]===waterfall.rowIndex;
   const isTrail=!isWinner&&waterfall.latest[k]>=0&&(state.reverse?waterfall.rowIndex<waterfall.latest[k]:waterfall.rowIndex>waterfall.latest[k]);
-  const cls=(isWinner?(isLatest?' m1-last':' m1-history'):(isTrail?' m1-trail':''))+(state.marks.includes(key)?' m1-mark':'')+(state.filter!=='all'&&b(cs[k])===Number(state.filter)?' m1-active':'');
+  const cls=(isWinner?(isLatest?' m1-last':' m1-history'):(isTrail?' m1-trail':''))+(state.marks.includes(key)?' m1-mark':'')+(state.filter!=='all'&&b(cs[k])===Number(state.filter)?' m1-active':'')+(checks.has(key)?' m1-checked':'');
   const bubble=winner===k?'<span class="m1-bubble" title="Выпавший столб ст'+official+'">'+official+'</span>':'';
-  const text=state.sum?'<span>'+ns.reduce((a,n)=>a+n,0)+'</span>':state.numbers?'<span class="m1-nums">'+ns.map(n=>'<span class="'+(fort.has(n)?'m1-fort':'')+'">'+fmt(n)+'</span>').join('')+'</span>':'<span>'+cs[k]+'</span>';
-  return '<td data-m1-cell="'+key+'" class="'+cls+'" title="к'+k+': '+cs[k]+' чисел">'+bubble+text+'</td>';
+  const text=state.sum?'<span>'+ns.reduce((a,n)=>a+n,0)+'</span>':state.numbers?'<span class="m1-nums'+(state.unitsOnly?' m1-units':'')+'">'+ns.map(n=>{
+   const digit=n%10,classes=[fort.has(n)?'m1-fort':'',actEnabled()&&actDigits.has(digit)?'m1-act-match':''].filter(Boolean).join(' ');
+   const attrs=actEnabled()&&!state.checkMode?' data-m1-act-digit="'+digit+'" role="button" tabindex="0" aria-pressed="'+actDigits.has(digit)+'"':'';
+   return '<span class="'+classes+'"'+attrs+' title="'+fmt(n)+'">'+(state.unitsOnly?String(digit):fmt(n))+'</span>';
+  }).join('')+'</span>':'<span>'+cs[k]+'</span>';
+  const attrs=state.checkMode?' tabindex="0" role="checkbox" aria-checked="'+checks.has(key)+'" aria-label="Отметка '+key+'"':'';
+  return '<td data-m1-cell="'+key+'" class="'+cls+'"'+attrs+' title="к'+k+': '+cs[k]+' чисел">'+bubble+text+'</td>';
  }).join('');
  const relation=svTransition(d,previous),value=relation.status;
  const hint=relation.previousConc===null?'Нет предыдущего тиража':'Предыдущая основная концентрация к'+relation.previousConc+'; столбцы её чисел: '+relation.previousColumns.map(n=>'ст'+n).join(', ')+'; текущий ст'+relation.winner;
@@ -82,16 +108,17 @@ function row(d,previous,waterfall){
 }
 function render(){
  const panel=el('m1Panel');if(!panel)return;
+ const oldScroll=panel.querySelector('.m1-scroll'),left=oldScroll?.scrollLeft||0,top=oldScroll?.scrollTop||0;
  panel.hidden=typeof matrixSlotMode==='undefined'||matrixSlotMode!==1;if(panel.hidden)return;
  settle();
  const all=draws(),latest=all[all.length-1];
  let selected=state.reverse?all.slice().reverse():all.slice();
  selected=selected.slice(0,Math.min(selected.length,Math.max(1,Number(state.depth)||50)));
  if(state.focus&&state.filter!=='all')selected=selected.filter(d=>b(count(d)[state.focus])===Number(state.filter));
- const button=(action,label,on=false,extra='')=>'<button type="button" data-m1="'+action+'" class="'+(on?'on':'')+'" '+extra+'>'+label+'</button>';
+ const button=(action,label,on=false,extra='')=>'<button type="button" data-m1="'+action+'" class="'+(on?'on':'')+'" aria-pressed="'+!!on+'" '+extra+'>'+label+'</button>';
  const toolbar='<div class="m1-toolbar"><strong>М1 · Концентрации 1–9</strong>'+button('close','✕')+button('numbers','А',state.numbers)+button('sum','СУМ',state.sum)+button('fort','ФОРТ',state.fort)+button('reverse','↑↓')+button('refresh','⟳')+
  '<select id="m1Depth">'+[20,50,100,500,999999].map(n=>'<option value="'+n+'"'+(Number(state.depth)===n?' selected':'')+'>'+(n===999999?'Все':n+' тир')+'</option>').join('')+'</select>'+
- button('parity','ЧЁТ',state.parity==='even','data-value="even"')+button('parity','НЕЧЁТ',state.parity==='odd','data-value="odd"')+'</div>';
+ button('parity','ЧЁТ',state.parity==='even','data-value="even"')+button('parity','НЕЧЁТ',state.parity==='odd','data-value="odd"')+'<span class="m1-manual-tools">'+button('check','✔',state.checkMode,'aria-label="Ручные галочки" title="Отметить клетку; повторное нажатие снимает галочку"')+button('act','АКТ',actEnabled(),state.unitsOnly?'title="Подсветить все повторения выбранной цифры"':'disabled title="Сначала включите 01"')+button('units','01',state.unitsOnly,'title="Показывать только последнюю цифру / вернуть полные числа"')+'</span></div>';
  const filter='<div class="m1-filter">'+[0,1,2,3,4,'all'].map(x=>button('filter',x==='all'?'ВСЕ':lbl(x),String(state.filter)===String(x),'data-value="'+x+'"')).join('')+'</div>';
  const frequency='<div class="m1-toolbar"><label>Сократить частоту <input id="m1Reduce" type="range" min="0" max="20" value="'+(Number(state.reduce)||0)+'"><output>'+(Number(state.reduce)||0)+'</output></label><span class="m1-info">Строк: '+selected.length+'</span></div>';
  const reference='<p class="m1-info">Св: текущий выпавший столб относительно предыдущей основной концентрации. Ч — по столбцам её чисел; К — по номеру концентрации; КЧ — оба; ✗ — ни одно.</p>';
@@ -112,7 +139,9 @@ function render(){
  const entries=records.slice().sort((x,y)=>y.target-x.target).slice(0,250).map(r=>'<tr><td>'+Number(r.target)+'</td><td>№'+Number(r.source)+' · '+esc((r.ks||[]).map(n=>'к'+n).join(' '))+' · '+esc((r.proposed||[]).map(fmt).join(' '))+'</td><td>'+esc((r.actual||[]).map(fmt).join(' '))+'</td><td>Факт</td></tr>').join('');
  const pendingText=pending?'Следующий замороженный: №'+pending.target+' из №'+pending.source+' · '+pending.ks.map(n=>'к'+n).join(' '):'Нет замороженного прогноза. Выбери группу 0/1/2/3/4+.';
  const arch='<div class="m1-archive">'+button('archive','Архив анализа '+(state.archive?'▴':'▾')+' ('+records.length+')')+(state.archive?'<p class="m1-info">'+esc(pendingText)+'</p><pre>'+esc(stats())+'</pre><div class="m1-toolbar">'+button('json','Экспорт JSON')+button('csv','Экспорт CSV')+'<label>Импорт JSON / CSV<input type="file" id="m1Import" accept=".json,.csv"></label></div><div class="m1-archive-scroll"><table><thead><tr><th>Тираж</th><th>Предлагал</th><th>Вышло</th><th>Итог</th></tr></thead><tbody>'+entries+'</tbody></table></div><p class="m1-info">Исторические тиражи не записываются как прогнозы. Сохраняется только заранее замороженный выбор, локально в браузере. Старые оценки Ч/К/КЧ не подтверждены и не используются. Факты сохранены.</p>':'')+'</div>';
+ panel.classList.toggle('m1-check-mode',!!state.checkMode);
  panel.innerHTML=toolbar+filter+frequency+'<div class="m1-scroll"><table>'+header+'<tbody>'+rows+'</tbody>'+footer+'</table></div>';
+ const nextScroll=panel.querySelector('.m1-scroll');if(nextScroll){nextScroll.scrollLeft=left;nextScroll.scrollTop=top}
 }
 function download(name,mime,value){const url=URL.createObjectURL(new Blob([value],{type:mime})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 const csvQuote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
@@ -145,13 +174,19 @@ async function importData(file){
 document.addEventListener('click',e=>{
  const root=el('m1Panel');if(!root||root.hidden||!root.contains(e.target))return;
  const head=e.target.closest('[data-m1-head]'),cell=e.target.closest('[data-m1-cell]'),btn=e.target.closest('[data-m1]');
+ const digitNode=e.target.closest('[data-m1-act-digit]');
+ if(state.checkMode&&cell&&!btn){toggleCheck(cell);return}
+ if(actEnabled()&&digitNode&&!btn){toggleDigit(root,Number(digitNode.dataset.m1ActDigit));return}
  if(head){const n=Number(head.dataset.m1Head);state.focus=state.focus===n?0:n;save();render();return}
- if(cell){const key=cell.dataset.m1Cell;state.marks=state.marks.includes(key)?state.marks.filter(x=>x!==key):[...state.marks,key];save();render();return}
+ if(cell){if(actEnabled())return;const key=cell.dataset.m1Cell;state.marks=state.marks.includes(key)?state.marks.filter(x=>x!==key):[...state.marks,key];save();render();return}
  if(!btn)return;
  const action=btn.dataset.m1,value=btn.dataset.value;
  if(action==='close'){setMatrixSlotMode(1);return}
  if(action==='filter'){state.filter=String(state.filter)===String(value)?'all':value;state.focus=0;/* already frozen prediction stays unchanged until verified */}
  if(action==='sum')state.sum=!state.sum;
+ if(action==='check')state.checkMode=!state.checkMode;
+ if(action==='units'){state.unitsOnly=!state.unitsOnly;if(!state.unitsOnly){state.act=false;actDigits.clear()}}
+ if(action==='act'){if(!state.unitsOnly)return;state.act=!state.act;actDigits.clear()}
  if(action==='numbers')state.numbers=!state.numbers;
  if(action==='fort')state.fort=!state.fort;
  if(action==='reverse')state.reverse=!state.reverse;
@@ -160,6 +195,12 @@ document.addEventListener('click',e=>{
  if(action==='json'||action==='csv'){exportData(action);return}
  if(action==='refresh'){if(typeof refreshAllFromTable==='function')refreshAllFromTable();return}
  save();render();
+});
+document.addEventListener('keydown',e=>{
+ const root=el('m1Panel');if(!root||root.hidden||!root.contains(e.target)||(e.key!=='Enter'&&e.key!==' '))return;
+ const cell=e.target.closest('[data-m1-cell]'),digit=e.target.closest('[data-m1-act-digit]');
+ if(state.checkMode&&cell){e.preventDefault();toggleCheck(cell);return}
+ if(actEnabled()&&digit){e.preventDefault();toggleDigit(root,Number(digit.dataset.m1ActDigit))}
 });
 document.addEventListener('change',e=>{
  const root=el('m1Panel');if(!root||!root.contains(e.target))return;
@@ -173,6 +214,15 @@ const style=document.createElement('style');style.id='m1-styles';style.textConte
 '#m1Panel .m1-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:7px 0}',
 '#m1Panel button,#m1Panel select,#m1Panel input{background:#173a55;color:white;border:1px solid #4a718f;border-radius:8px;padding:8px;min-height:40px}',
 '#m1Panel button.on{background:#23774c;border-color:#64e39b}',
+'#m1Panel .m1-manual-tools{display:inline-flex;gap:4px;align-items:center}',
+'#m1Panel .m1-manual-tools button{min-width:34px;padding:5px;font-weight:800;font-size:12px}',
+'#m1Panel .m1-manual-tools button[data-m1=check]{color:#a9ffbe;border-color:#408963;font-size:23px;line-height:1}',
+'#m1Panel .m1-manual-tools button:disabled{opacity:.55;cursor:not-allowed}',
+'#m1Panel.m1-check-mode [data-m1-cell]{cursor:pointer;touch-action:manipulation}',
+'#m1Panel .m1-scroll td[data-m1-cell].m1-checked::after{content:"✔";display:block;width:max-content;margin:2px auto 0;padding:0 2px;border-radius:3px;background:#103b2c;color:#a9ffbe;font-size:13px;font-weight:900;line-height:1.1;pointer-events:none}',
+'#m1Panel .m1-nums.m1-units{grid-template-columns:1fr;font-size:clamp(9px,2.2vw,12px);line-height:1.2}',
+'#m1Panel .m1-nums [data-m1-act-digit]{cursor:pointer;touch-action:manipulation}',
+'#m1Panel .m1-nums>span.m1-act-match{outline:2px solid #65ebff!important;outline-offset:-1px;text-decoration:underline;text-decoration-thickness:2px;font-weight:900;border-radius:4px}',
 '#m1Panel .m1-filter{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}',
 '#m1Panel .m1-filter button{min-width:0;padding:6px 1px}',
 '#m1Panel .m1-scroll{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain}',
