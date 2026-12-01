@@ -3,13 +3,23 @@
 const ID='m2RowsPanel',KEY='combo-m2-rows-v1';
 const q=id=>document.getElementById(id);
 const settings=(()=>{try{return JSON.parse(sessionStorage.getItem(KEY)||'{}')||{}}catch{return {}}})();
-const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,unitsOnly:false,act:false,actDigits:[]},settings);
+const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,unitsOnly:false,act:false,actDigits:[],checkMode:false,checks:[]},settings);
 const marks=new Set(Array.isArray(st.marks)?st.marks:[]);
+const checks=new Set(Array.isArray(st.checks)?st.checks.filter(k=>typeof k==='string'&&/^\d+:[1-8]$/.test(k)):[]);
+const checkedClass=key=>checks.has(key)?' m2-checked':'';
+const checkAttrs=key=>st.checkMode?' tabindex="0" role="checkbox" aria-checked="'+checks.has(key)+'" aria-label="Отметка '+key+'"':'';
+function toggleCheck(cell){
+ const key=cell.dataset.m2Cell;
+ if(checks.has(key))checks.delete(key);else checks.add(key);
+ cell.classList.toggle('m2-checked',checks.has(key));
+ cell.setAttribute('aria-checked',String(checks.has(key)));
+ save();
+}
 const visibleRows=new Set(Array.isArray(st.perDraw)?st.perDraw.map(Number):[]);
 const orderedRows=new Set(Array.isArray(st.order)?st.order.map(Number):[]);
 const actDigits=new Set(Array.isArray(st.actDigits)?st.actDigits.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=9):[]);
 if(!st.unitsOnly)st.act=false;
-const save=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({...st,marks:[...marks],perDraw:[...visibleRows],order:[...orderedRows],actDigits:[...actDigits]}))}catch(e){}};
+const save=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({...st,marks:[...marks],checks:[...checks],perDraw:[...visibleRows],order:[...orderedRows],actDigits:[...actDigits]}))}catch(e){}};
 const esc=t=>String(t??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const valid=d=>d&&Number.isSafeInteger(Number(d.draw))&&Array.isArray(d.balls)&&d.balls.length===20&&d.balls.every(n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=80)&&new Set(d.balls.map(Number)).size===20;
 const rowOf=n=>Math.floor((Number(n)-1)/10)+1;
@@ -47,7 +57,7 @@ function markup(){
  btn('sum','СУМ',st.sum)+btn('mirror','🪞 Зеркало',st.mirror)+btn('fort','ФОРТ',st.fort)+
  btn('refresh','⟳ Обновить')+btn('reverse','↑↓ Перевернуть')+btn('temp','🌡 Температура',st.temp)+btn('trg','🔺 TRG',st.trg)+
  btn('even','ЧЁТ',st.even==='even')+btn('odd','НЕЧЁТ',st.even==='odd')+'</div>';
- const filter='<div class="m2-toolbar m2-filters"><span class="m2-caption">Чисел в строке</span>'+[0,1,2,3,4,'all'].map(n=>btn('filter',n==='all'?'ВСЕ':n===4?'4+':n,st.filter===n,'data-value="'+n+'"')).join('')+'</div>';
+ const filter='<div class="m2-toolbar m2-filters"><span class="m2-caption">Чисел в строке</span>'+[0,1,2,3,4,'all'].map(n=>btn('filter',n==='all'?'ВСЕ':n===4?'4+':n,st.filter===n,'data-value="'+n+'"')).join('')+btn('check','✔',st.checkMode,'title="Ручные галочки: нажмите на любую клетку, повторно — убрать" aria-label="Режим ручных галочек"')+'</div>';
  const sliders='<div class="m2-sliders"><label>Пустые строки <input id="m2Empty" type="range" min="0" max="10" value="'+st.empty+'"><output>'+st.empty+'</output></label><label>Сократить частоту <input id="m2Reduce" type="range" min="0" max="20" value="'+st.reduce+'"><output>'+st.reduce+'</output></label><span class="m2-act-tools">'+btn('act','АКТ',st.unitsOnly&&st.act,st.unitsOnly?'title="АКТ: нажмите на цифру в матрице для подсветки всех её повторений"':'disabled title="Сначала включите 01"')+btn('units','01',st.unitsOnly,'title="Скрыть десятки / вернуть полные числа" aria-label="Показывать только единицы"')+'</span></div>';
  const fmax=Math.max(1,...freq.slice(1));
  const th='<thead><tr><th>Тираж</th>'+Array.from({length:8},(_,i)=>'<th>стр'+(i+1)+'<small>'+String(i*10+1).padStart(2,'0')+'–'+(i+1)*10+'</small></th>').join('')+'<th>ст</th><th>Дата/время</th></tr></thead>';
@@ -69,18 +79,20 @@ function markup(){
     if(fort.has(n))classes.push('fort-number');
     const digit=Number(n)%10,actEnabled=st.unitsOnly&&st.act;
     if(actEnabled&&actDigits.has(digit))classes.push('m2-act-match');
-    const actAttrs=actEnabled?' data-m2-act-digit="'+digit+'" role="button" tabindex="0" aria-pressed="'+actDigits.has(digit)+'"':'';
+    const actAttrs=actEnabled&&!st.checkMode?' data-m2-act-digit="'+digit+'" role="button" tabindex="0" aria-pressed="'+actDigits.has(digit)+'"':'';
     return '<span class="m2-number '+classes.join(' ')+'"'+actAttrs+' title="'+(orderedRows.has(Number(d.draw))?'Выпал №'+(d.balls.indexOf(n)+1)+': ':'')+n+'">'+(orderedRows.has(Number(d.draw))?'<sup>'+(d.balls.indexOf(n)+1)+'</sup>':'')+displayNumber(n)+'</span>';
    }).join(st.unitsOnly?'<br>':' '):''));
-   return '<td data-m2-cell="'+d.draw+':'+k+'" data-m2-row="'+k+'" data-m2-count="'+occupied+'" class="'+color+filtered+'">'+cellsText+'</td>';
+   const key=d.draw+':'+k;
+   return '<td data-m2-cell="'+key+'" data-m2-row="'+k+'" data-m2-count="'+occupied+'" class="'+color+filtered+checkedClass(key)+'"'+checkAttrs(key)+'>'+cellsText+'</td>';
   }).join('');
   const parity=d.balls.filter(x=>x%2===0).length;
   const countLine=parity===10?'=':parity>10?'II':'I';
   return '<tr><th class="m2-draw"><span>'+d.draw+'</span><button data-m2="order" data-draw="'+d.draw+'" class="'+(orderedRows.has(Number(d.draw))?'active':'')+'" title="В: порядок выпадения в своей строке">В</button><button data-m2="showrow" data-draw="'+d.draw+'" class="'+(visibleRows.has(Number(d.draw))?'active':'')+'" title="А: числа этого тиража">А</button></th>'+cells+'<td class="m2-winning" data-m2-winning="'+win+'" tabindex="0" title="Показать все выпавшие ст'+win+' выше и ниже"><span>'+win+'</span><small>'+countLine+'</small></td><td class="m2-date">'+esc(String(d.date||'').slice(0,5))+' '+esc(String(d.time||'').slice(0,5))+'</td></tr>';
  }).join('');
  const lastDraw=draws.length?Math.max(...draws.map(d=>Number(d.draw))):0;
- const empty=Array.from({length:st.empty},(_,i)=>'<tr><th>'+(lastDraw+i+1)+'</th>'+Array.from({length:8},(_,k)=>'<td class="m2-empty" data-m2-cell="'+(lastDraw+i+1)+':'+(k+1)+'"></td>').join('')+'<td>—</td><td>—</td></tr>').join('');
+ const empty=Array.from({length:st.empty},(_,i)=>'<tr><th>'+(lastDraw+i+1)+'</th>'+Array.from({length:8},(_,k)=>{const key=(lastDraw+i+1)+':'+(k+1);return '<td class="m2-empty'+checkedClass(key)+'" data-m2-cell="'+key+'"'+checkAttrs(key)+'></td>'}).join('')+'<td>—</td><td>—</td></tr>').join('');
  const footer='<tfoot><tr><th>Частота</th>'+Array.from({length:8},(_,i)=>'<td>'+Math.max(0,freq[i+1]-st.reduce)+'</td>').join('')+'<td>ст</td><td>'+draws.length+' тир.</td></tr></tfoot>';
+ root.classList.toggle('m2-check-mode',!!st.checkMode);
  root.innerHTML=toolbar+filter+sliders+'<div class="m2-info">Каждый тираж: 20 чисел. стр1: 01–10 · стр2: 11–20 · … · стр8: 71–80. Зелёный — числа фактически выпавшего столба; красный — зеркало; голубой — ФОРТ.</div><div class="m2-scroll"><table class="m2-table">'+th+'<tbody>'+(st.reverse?empty+body:body+empty)+'</tbody>'+footer+'</table></div>';
  applyColumnSelection(root);
  if(st.temp){
@@ -114,6 +126,7 @@ function applyOccupancyFilter(root){
 document.addEventListener('click',e=>{
  const root=q(ID);if(!root||root.hidden||!root.contains(e.target))return;
  const b=e.target.closest('[data-m2]'),winnerCell=e.target.closest('[data-m2-winning]'),cell=e.target.closest('[data-m2-cell]'),digitNode=e.target.closest('[data-m2-act-digit]');
+ if(st.checkMode&&cell&&!b){toggleCheck(cell);return;}
  if(st.unitsOnly&&st.act&&digitNode&&!b){
   const digit=Number(digitNode.dataset.m2ActDigit);
   if(Number.isInteger(digit)&&digit>=0&&digit<=9){
@@ -143,6 +156,7 @@ document.addEventListener('click',e=>{
  if(act==='refresh'){markup();return}
  if(act==='numbers')st.numbers=!st.numbers;
  if(act==='sum')st.sum=!st.sum;
+ if(act==='check')st.checkMode=!st.checkMode;
  if(act==='units'){
   st.unitsOnly=!st.unitsOnly;
   if(!st.unitsOnly){st.act=false;actDigits.clear()}
@@ -172,6 +186,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  const root=q(ID);if(!root||root.hidden||!root.contains(e.target))return;
+ const checkCell=e.target.closest('[data-m2-cell]');
+ if(st.checkMode&&checkCell&&(e.key==='Enter'||e.key===' ')){
+  e.preventDefault();toggleCheck(checkCell);return;
+ }
  const number=e.target.closest('[data-m2-act-digit]');
  if(number&&st.unitsOnly&&st.act&&(e.key==='Enter'||e.key===' ')){
   e.preventDefault();number.click();return;
@@ -200,6 +218,12 @@ const style=document.createElement('style');style.id='m2RowsStyle';style.textCon
  '#m2RowsPanel .m2-toolbar button,#m2RowsPanel .m2-toolbar select{min-height:38px;padding:7px;border:1px solid #416480;border-radius:8px;background:#173851;color:#eef7ff;font-weight:800;font-size:12px}',
  '#m2RowsPanel button.active{background:#207048!important;border-color:#74e5a3!important;color:white!important}',
  '#m2RowsPanel .m2-caption{font-size:11px;color:#c4d8e8}',
+ '#m2RowsPanel .m2-filters{gap:4px}',
+ '#m2RowsPanel .m2-filters button{padding:5px;min-width:23px}',
+ '#m2RowsPanel .m2-filters button[data-m2=check]{margin-left:auto;min-width:38px;color:#a9ffbe;border-color:#408963;font-size:23px;line-height:1}',
+ '#m2RowsPanel .m2-check-mode [data-m2-cell],#m2RowsPanel.m2-check-mode [data-m2-cell]{cursor:pointer;touch-action:manipulation}',
+ '#m2RowsPanel .m2-table td[data-m2-cell]{position:relative}',
+ '#m2RowsPanel .m2-table td.m2-checked::after{content:"✔";display:block;width:max-content;margin:2px auto 0;padding:0 2px;border-radius:3px;background:#103b2c;color:#a9ffbe;font-size:13px;font-weight:900;line-height:1.1;pointer-events:none}',
  '#m2RowsPanel .m2-sliders{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:5px 0;align-items:center}',
  '#m2RowsPanel .m2-sliders label{grid-column:1}',
  '#m2RowsPanel .m2-sliders .m2-act-tools{grid-column:2;grid-row:1 / span 2;display:flex;align-items:center;gap:5px;align-self:center}',
