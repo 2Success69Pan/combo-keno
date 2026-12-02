@@ -73,13 +73,13 @@ function validatePendingWindow(recent,pending,lastSavedDraw){
   if(!known.has(draw))throw Error('GAP: official results missing draw #'+draw);
  return ids;
 }
-async function fetchLatestFive(fromDate,toDate,lastSavedDraw=null){
+async function fetchLatestFive(fromDate,toDate,lastSavedDraw=null,limit=RECENT_LIMIT){
  const failures=[];
  for(const endpoint of ENDPOINTS){
   for(let attempt=1;attempt<=2;attempt++){
    const url=new URL(endpoint);
    for(const [key,value] of Object.entries({
-    game:'keno2',count:String(RECENT_LIMIT),
+    game:'keno2',count:String(limit),
     date_from:fromDate,date_to:toDate,page:'1'
    }))url.searchParams.set(key,value);
    try{
@@ -88,7 +88,7 @@ async function fetchLatestFive(fromDate,toDate,lastSavedDraw=null){
     if(!response.ok)throw Error('HTTP '+response.status);
     const json=await response.json();
     if(!Array.isArray(json.draws))throw Error('Unexpected official schema: draws is missing');
-    if(json.draws.length>RECENT_LIMIT)throw Error('Official API ignored the five-draw limit');
+    if(json.draws.length>limit)throw Error('Official API ignored the requested draw limit');
     const results=new Map(),pending=new Set();
     for(const item of json.draws){
      let record;
@@ -109,7 +109,7 @@ async function fetchLatestFive(fromDate,toDate,lastSavedDraw=null){
      results.set(record.draw,record);
     }
     const recent=[...results.values()].sort((a,b)=>a.draw-b.draw);
-    const pendingDraws=pending.size?validatePendingWindow(recent,pending,lastSavedDraw):[];
+    const pendingDraws=pending.size?(limit===RECENT_LIMIT?validatePendingWindow(recent,pending,lastSavedDraw):[...pending].sort((a,b)=>a-b)):[];
     if(!recent.length&&!pendingDraws.length)throw Error('Official API returned an empty draw page');
     console.log('OFFICIAL LATEST FIVE: '+recent.map(x=>x.draw).join(', ')+'; API returned '+json.draws.length);
     if(pendingDraws.length)console.log('WAIT: draw(s) '+pendingDraws.join(', ')+' not yet published with 20 balls; retry at next scheduled check.');
@@ -122,6 +122,37 @@ async function fetchLatestFive(fromDate,toDate,lastSavedDraw=null){
  }
  throw Error('Failed to fetch five latest: '+failures.join(' | '));
 }
+// Recovery is bounded to 14 days and at most 56 HTTP attempts (two API versions,
+// two attempts per day). Normal checks still request just the latest five.
+async function fetchCatchup(fromDate,toDate,lastSavedDraw){
+ const days=daysBetween(fromDate,toDate);
+ if(days.length>14)throw Error('Catch-up exceeds 14 days; manual archive recovery required');
+ const records=[],pending=new Set();
+ for(const day of days){
+  const page=await fetchLatestFive(day,day,lastSavedDraw,200);
+  // Refuse a possibly truncated day rather than silently accepting missing draws.
+  if(page.draws.length+page.pending.length>=200)throw Error('Catch-up day reached 200-record cap: '+day);
+  records.push(...page.draws);
+  for(const draw of page.pending)pending.add(draw);
+ }
+ const draws=[...records].sort((a,b)=>a.draw-b.draw);
+ const latestComplete=draws.at(-1)?.draw??lastSavedDraw;
+ if([...pending].some(draw=>draw<=latestComplete))throw Error('INCONSISTENT: unfinished draw precedes a completed draw');
+ console.log('CATCH-UP: checked '+days.length+' day(s), received '+draws.length+' completed draws');
+ return {draws,pending:[...pending],catchup:true};
+}
+async function fetchUpdates(fromDate,toDate,lastSavedDraw){
+ let page;
+ try{page=await fetchLatestFive(fromDate,toDate,lastSavedDraw)}
+ catch(error){
+  if(!String(error.message).includes('GAP:'))throw error;
+  return fetchCatchup(fromDate,toDate,lastSavedDraw);
+ }
+ const firstNew=page.draws.find(r=>r.draw>lastSavedDraw);
+ if(firstNew&&firstNew.draw!==lastSavedDraw+1)
+  return fetchCatchup(fromDate,toDate,lastSavedDraw);
+ return {...page,catchup:false};
+}
 async function main(){
  const base=JSON.parse(await fs.readFile(BASE,'utf8'));
  const tail=JSON.parse(await fs.readFile(TAIL,'utf8'));
@@ -132,12 +163,12 @@ async function main(){
  const last=initial.at(-1),today=localToday(),from=isoDate(last.date);
  if(from>today)throw Error('Last archive record is in future');
  console.log(`COMBO: ${initial.length} stored, last #${last.draw} ${last.date} ${last.time}; request only five latest`);
- const {draws:official,pending}=await fetchLatestFive(from,today,last.draw);
+ const {draws:official,pending,catchup}=await fetchUpdates(from,today,last.draw);
  if(!official.length){
   if(pending.length){console.log('WAIT: all returned new draws are unfinished; no archive changes.');return}
   throw Error('Official API returned no latest KENO draws');
  }
- // A five-draw window cannot heal a larger outage; fail safely instead of skipping history.
+ // Recovery must include the first missing draw before any files can be changed.
  const firstNew=official.find(r=>r.draw>last.draw);
  if(firstNew&&firstNew.draw!==last.draw+1)throw Error('GAP: newest five start at #'+firstNew.draw+' but next expected #'+(last.draw+1));
  const merged=mergeVerified(archivedWithColumns,official);
@@ -154,7 +185,7 @@ async function main(){
  if(CHECK_ONLY){console.log('CHECK ONLY validated '+merged.length);return}
  if(fresh===0&&missingOfficialColumns===0)return;
  const lastNew=merged.at(-1);
- const status={version:'restored-live-v1',source:ENDPOINTS[0],updatedAt:new Date().toISOString(),drawsStored:merged.length,latestDraw:lastNew.draw,latestDate:lastNew.date,latestTime:lastNew.time,verification:'official-api-contiguous',checkedFrom:from,checkedThrough:today,requestedLatest:RECENT_LIMIT,receivedLatest:official.length,added:fresh,columnsRestored:missingOfficialColumns,mode:'latest-five'};
+ const status={version:'restored-live-v1',source:ENDPOINTS[0],updatedAt:new Date().toISOString(),drawsStored:merged.length,latestDraw:lastNew.draw,latestDate:lastNew.date,latestTime:lastNew.time,verification:'official-api-contiguous',checkedFrom:from,checkedThrough:today,requestedLatest:catchup?200:RECENT_LIMIT,receivedLatest:official.length,added:fresh,columnsRestored:missingOfficialColumns,mode:catchup?'catch-up-by-day':'latest-five'};
  await fs.writeFile(BASE+'.tmp',JSON.stringify(merged)+'\n');
  await fs.writeFile(STATUS+'.tmp',JSON.stringify(status,null,2)+'\n');
  // Crash-safe rename after all checks; snapshot remains reconstructable from git history.
@@ -164,4 +195,4 @@ async function main(){
  console.log(`PASS latest-five: ${initial.length} + ${fresh} = ${merged.length}; latest ${lastNew.draw}.`);
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){main().catch(e=>{console.error('SAFE STOP:',e.message);process.exitCode=1})}
-export {isoDate,formatDate,daysBetween,validRecord,same,mergeVerified,parseOfficial,fetchLatestFive,validatePendingWindow,DrawNotReady};
+export {isoDate,formatDate,daysBetween,validRecord,same,mergeVerified,parseOfficial,fetchLatestFive,fetchCatchup,fetchUpdates,validatePendingWindow,DrawNotReady};
