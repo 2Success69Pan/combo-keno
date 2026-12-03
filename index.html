@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061321">
-<meta name="app-build" content="m3flip120326b">
-<meta name="app-version" content="4.8.111">
-<link rel="manifest" href="manifest.webmanifest?v=m3flip120326b">
+<meta name="app-build" content="m4matrix120326a">
+<meta name="app-version" content="4.8.112">
+<link rel="manifest" href="manifest.webmanifest?v=m4matrix120326a">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="xray-v1.css?v=m3flip120326b">
+<link rel="stylesheet" href="xray-v1.css?v=m4matrix120326a">
 <title>COMBO KENO</title>
 <style>
 :root{--bg:#04111e;--p:#0c2135;--p2:#102a43;--line:#274863;--text:#f3f8fc;--muted:#9eb0c1;--green:#6fd33f;--green2:#2e8f2b;--gold:#ffbd23;--red:#ff453a;--blue:#35a9ff}
@@ -279,6 +279,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #m3Flip[aria-pressed=true]{background:#803444;border-color:#ff909c}
 #m3Flip,#m3Numbers{padding:5px 12px;border:1px solid #638299;border-radius:6px;color:white;background:#19364c}#m3Numbers[aria-pressed=true]{background:#24743f;border-color:#86e6a2}
 #m3Count{width:7ch;box-sizing:content-box;padding:5px;border:1px solid #638299;border-radius:5px;background:#19364c;color:white;font:inherit}#m3Groups caption label{display:inline-block}#m3Pages{margin-top:5px}
+#tableDrawer.m4-open > .tableFeatureControls,#tableDrawer.m4-open > #tableNextDraw,#tableDrawer.m4-open > #tableDrawerBody{display:none!important}
 #m3Groups caption{text-align:left;font-weight:800;padding:6px 0}
 #m3Groups th,#m3Groups td{border:1px solid #405971;padding:3px 1px}
 #m3Groups th:first-child{width:25%}
@@ -295,7 +296,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 </style></head>
 <body>
 <div class="app">
-<header class="top"><img class="logo" src="icon-192.png" alt=""><div><div class="title">COMBO KENO</div><div id="dbline" class="dbline">База загружается…</div><div class="topmeta"><span class="version">Версия v4.8.111</span><button id="refreshBtn" class="refresh" type="button">↻ Обновить</button></div></div></header>
+<header class="top"><img class="logo" src="icon-192.png" alt=""><div><div class="title">COMBO KENO</div><div id="dbline" class="dbline">База загружается…</div><div class="topmeta"><span class="version">Версия v4.8.112</span><button id="refreshBtn" class="refresh" type="button">↻ Обновить</button></div></div></header>
 <div id="refreshStatus" class="refresh-status hidden" role="status" aria-live="polite"></div>
 
 <section id="our" class="section on">
@@ -326,7 +327,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div id="tableDrawer" class="tableDrawer hidden">
   <div class="tableDrawerHead"><b>📊 Таблица</b><button id="tableRefreshBtn" type="button" aria-label="Обновить все данные" title="Обновить тиражи и все данные">⟳</button><button id="tableLockBtn" class="tableHeadToggle tableLockBtn" type="button" aria-pressed="false" aria-label="Закрепить цветные числа" title="Закрепить цветные числа">🔒</button><button id="tableActiveBtn" class="tableHeadToggle" type="button" aria-pressed="false">Актив</button><button id="tableOrderBtn" class="tableHeadToggle" type="button" aria-pressed="false">Воз</button></div>
   <div class="tableMatrixSwitchRow"><button id="closeTableDrawer" type="button">▼</button><div id="tableLayoutModes" class="tableLayoutModes" role="group" aria-label="Виды таблицы"><button type="button" data-table-layout="1" aria-pressed="false" title="Т1: стандартная таблица 10 × 8">Т1</button><button type="button" data-table-layout="2" aria-pressed="false" title="Т2: зеркальная таблица, пары чисел">Т2</button><button type="button" data-table-layout="3" aria-pressed="false" title="Т3: девять вертикальных столбцов 1, 2, 4, 8, 7, 5 | 3, 6, 9">Т3</button><button type="button" data-table-layout="4" aria-pressed="false" title="Т4: место для следующей таблицы">Т4</button><button type="button" data-table-layout="5" aria-pressed="false" title="Т5: место для следующей таблицы">Т5</button></div></div>
-  <div class="tableMatrixSlotRow"><span class="tableSlotCaption">Матрицы</span><div id="tableMatrixModes" class="tableLayoutModes" role="group" aria-label="Будущие матрицы М1–М5"><button type="button" data-matrix-slot="1" aria-pressed="false" title="М1: матрица концентраций к1–к9, колонка Св, архив анализа">М1</button><button type="button" data-matrix-slot="2" aria-pressed="false" title="М2: матрица строк по тиражам — 8 диапазонов по 10 чисел">М2</button><button type="button" data-matrix-slot="3" aria-pressed="false" title="М3: выход победившего столба из группы предыдущего тиража">М3</button><button type="button" data-matrix-slot="4" aria-pressed="false" title="М4: место для новой матрицы">М4</button><button type="button" data-matrix-slot="5" aria-pressed="false" title="М5: место для новой матрицы">М5</button></div></div>
+  <div class="tableMatrixSlotRow"><span class="tableSlotCaption">Матрицы</span><div id="tableMatrixModes" class="tableLayoutModes" role="group" aria-label="Будущие матрицы М1–М5"><button type="button" data-matrix-slot="1" aria-pressed="false" title="М1: матрица концентраций к1–к9, колонка Св, архив анализа">М1</button><button type="button" data-matrix-slot="2" aria-pressed="false" title="М2: матрица строк по тиражам — 8 диапазонов по 10 чисел">М2</button><button type="button" data-matrix-slot="3" aria-pressed="false" title="М3: выход победившего столба из группы предыдущего тиража">М3</button><button type="button" data-matrix-slot="4" aria-pressed="false" title="М4: большая матрица столбов">М4</button><button type="button" data-matrix-slot="5" aria-pressed="false" title="М5: место для новой матрицы">М5</button></div></div>
   <div id="m1Panel" hidden></div>
   <div id="m2RowsPanel" hidden></div><section id="m3Groups" hidden><table><caption><div class="m3-controls"><span>М3 · Выход из групп</span> <button id="m3Numbers" type="button" aria-label="Числа тиража по группам" aria-pressed="false">Чис</button> <label>Тиражей <input id="m3Count" type="number" inputmode="numeric" min="1" step="1" value="50"></label><button id="m3Flip" type="button" aria-label="Перевернуть числа" title="Перевернуть числа" aria-pressed="false">🔁</button></div><div id="m3Pages" hidden><button type="button" id="m3Newer">Новее</button> <span id="m3Range"></span> <button type="button" id="m3Older">Старее</button></div></caption><thead><tr><th scope="col">Тираж</th><th scope="col">гр0</th><th scope="col">гр1</th><th scope="col">гр2</th><th scope="col">гр3</th><th scope="col">гр4+</th></tr></thead><tbody id="m3Rows"></tbody></table></section>
   <div class="tableFeatureControls"><button id="tableMatrixBtn" type="button" aria-pressed="false" title="Открыть или закрыть матрицу столбов">МАТР</button><button id="tableTrgBtn" type="button" aria-pressed="false" title="Режим малых треугольников">🔺 TRG</button></div>
@@ -341,14 +342,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <button class="nav" data-sec="history"><b>◷</b>История</button>
 </div><div class="footrow2">
 <button id="tableDrawerBtn" class="nav" type="button"><b>📊</b>Таблица</button>
-<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=m3flip120326b'"><b>🔁</b>Интервалы</button>
+<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=m4matrix120326a'"><b>🔁</b>Интервалы</button>
 <div class="navSpacer"></div><div class="navSpacer"></div>
 </div></div></nav>
 
-<script src="xray-engine-v1.js?v=m3flip120326b"></script>
-<script src="xray-ui-v1.js?v=m3flip120326b"></script>
-<script src="xray-archive-tools-v1.js?v=m3flip120326b"></script>
-<script src="xray-analog-columns-v1.js?v=m3flip120326b"></script>
+<script src="xray-engine-v1.js?v=m4matrix120326a"></script>
+<script src="xray-ui-v1.js?v=m4matrix120326a"></script>
+<script src="xray-archive-tools-v1.js?v=m4matrix120326a"></script>
+<script src="xray-analog-columns-v1.js?v=m4matrix120326a"></script>
 <script>
 'use strict';
 
@@ -553,8 +554,9 @@ function cmTemperatureColors(values){
 }
 function cmRender(updateTableOnly=false){
  const panel=$('tableMatrixPanel'),toggle=$('tableMatrixBtn'),trg=$('tableTrgBtn');if(!panel)return;
- panel.classList.toggle('hidden',!cmOpen);toggle?.classList.toggle('active',cmOpen);toggle?.setAttribute('aria-pressed',String(cmOpen));trg?.classList.toggle('active',cmTrg);trg?.setAttribute('aria-pressed',String(cmTrg));
- if(!cmOpen||matrixSlotMode===3)return;
+ const matrixVisible=cmOpen||matrixSlotMode===4;
+ panel.classList.toggle('hidden',!matrixVisible);toggle?.classList.toggle('active',cmOpen);toggle?.setAttribute('aria-pressed',String(cmOpen));trg?.classList.toggle('active',cmTrg);trg?.setAttribute('aria-pressed',String(cmTrg));
+ if(!matrixVisible||matrixSlotMode===3)return;
  const all=cmData(),k2=cmIsK2(),cmColumns=k2?6:cmCols(),cmOrder=k2?[0,1,2,3,4,5]:cmColumnOrder(),freq=Array(cmColumns+1).fill(0),latestByCol=Array(cmColumns+1).fill(-1),k2Rows=new Map();
  // The highlighted hit is always the newest chronological hit, regardless of row order.
 // Ascending: last matching row; descending: first matching row.
@@ -730,7 +732,7 @@ function cmRender(updateTableOnly=false){
  const g=cmGroups(d),previous=DRAWS[DRAWS.findIndex(z=>z.draw===d.draw)-1],previousCounts=cmShownCounts(previous),selectedCount=previousCounts[cmSelected.col]||0,selectedGroup=comboGroupLabel(selectedCount),groupCols=Array.from({length:cmColumns},(_,i)=>i+1).filter(i=>selectedCount>=4?previousCounts[i]>=4:previousCounts[i]===selectedCount),selectedNumbers=(previous?.balls||[]).filter(n=>cmShownGroup(n)===cmSelected.col);return '<div class="cm-card"><button type="button" data-cm-close="1">✕</button><b>ст'+cmSelected.col+'</b><p>Тираж: №'+d.draw+'</p><p>Дата: '+(d.date||'—')+' · Время: '+(d.time||'—')+'</p><p>Вышел из группы: '+selectedGroup+'</p><p>В этой группе были: '+(groupCols.map(v=>'ст'+v).join(' · ')||'—')+'</p><p>Числа выбранного столба в предыдущем тираже: '+(selectedNumbers.join(' · ')||'—')+'</p><b>Группы сейчас</b>'+g.map((a,i)=>'<div>ГР '+(i===4?'4+':i)+': '+(a.join(' · ')||'—')+'</div>').join('')+'</div>'})():'';
  panel.innerHTML='<section class="cm-panel'+(cmConcentration?' cm-conc-mode':'')+(k2?' cm-k2-mode':'')+(cmManualCheckMode&&!cmConcentration?' cm-check-mode':'')+(cmPairMode&&!cmConcentration?' cm-c-mode':'')+(cmExactMatchMode&&!cmConcentration?' cm-exact-mode':'')+'"><div class="cm-toolbar"><b>Матрица столбов</b><button type="button" data-cm-action="numbers" aria-pressed="'+(cmPairMode&&!cmConcentration?cmPairNumbers:cmNumbers)+'" class="'+((cmPairMode&&!cmConcentration?cmPairNumbers:cmNumbers)?'active':'')+'" title="Показать числа тиражей">А</button><select id="cmCount">'+[20,50,100,200,500].map(n=>'<option value="'+n+'" '+(cmCount===n?'selected':'')+'>'+n+'</option>').join('')+'</select><button data-cm-action="close">✕</button><button type="button" data-cm-action="sum" aria-pressed="'+cmSum+'" class="'+(cmSum?'active':'')+'" title="Сумма чисел по столбцам с учётом ЧЁТ / НЕЧЁТ">СУМ</button><button type="button" data-cm-action="mirror" aria-pressed="'+tableMirrorPairs+'" class="'+(tableMirrorPairs?'active':'')+'" title="🪞 Подсветить зеркальные пары в тиражах и матрице">🪞</button><button type="button" data-cm-action="fort" aria-pressed="'+cmFort+'" class="'+(cmFort?'active':'')+'" title="Форт: подсветить пары n и 81−n в одном тираже">ФОРТ</button><button data-cm-action="refresh">⟳ Обновить</button><button data-cm-action="reverse">↑↓ Перевернуть</button><button data-cm-action="temp" class="'+(cmTemperature?'active':'')+'">🌡 Температура</button><button data-cm-action="trg" class="'+(cmTrg?'active':'')+'">🔺 TRG</button>'+cmParityControlsHTML()+(!cmConcentration?'<span class="cm-group-toolset">'+cmOccupancyControlsHTML()+'<span class="cm-match-tools" role="group" aria-label="Ручные отметки и точные совпадения"><button type="button" data-cm-action="manual-check" class="cm-user-check-toggle'+(cmManualCheckMode?' active':'')+'" aria-pressed="'+cmManualCheckMode+'" title="Ручные галочки: включить и нажимать любые клетки">✓</button><button type="button" data-cm-action="exact-match" class="cm-exact-toggle'+(cmExactMatchMode?' active':'')+'" aria-pressed="'+cmExactMatchMode+'" title="🎯 Выбери клетку: подсветятся только клетки с полностью таким же набором чисел">🎯</button></span></span>':'')+'</div><div class="cm-toolbar"><button type="button" data-cm-action="concentration" aria-pressed="'+cmConcentration+'" class="'+(cmConcentration?'active':'')+'" title="КОНЦ: 9 групп, шаг 9; кружок — официальный столб 1–10">▦ КОНЦ</button>'+(cmConcentration?'<span class="cm-conc-slots" role="group" aria-label="Варианты концентрации К1–К4">'+[1,2,3,4].map(k=>'<button type="button" data-cm-action="conc-slot" data-cm-slot="'+k+'" aria-pressed="'+(cmConcSlot===k)+'" class="'+(cmConcSlot===k?'active':'')+'" title="'+(k===1?'К1: порядок столбцов 1 2 4 8 7 5 9 6 3':(k===2?'К2: группы ГР0, ГР1, ГР2, ГР3, ГР4, ГР4+':'Отдельная концентрация К'+k+' — схема будет добавлена позже'))+'">К'+k+'</button>').join('')+'</span>':'')+(cmConcentration?'<button type="button" data-cm-action="tie" aria-pressed="'+cmTie+'" class="'+(cmTie?'active':'')+'" title="Ничья: концентрации с тем же максимумом, собравшиеся позже основной">Ничья</button>':'')+'</div><div class="cm-toolbar"><label>Пустые строки <input id="cmEmpty" type="range" min="0" max="10" value="'+cmEmpty+'"><output>'+cmEmpty+'</output></label><label>Сократить частоту <input id="cmReduce" type="range" min="0" max="20" value="'+cmReduce+'"><output>'+cmReduce+'</output></label></div><div class="cm-note">Новые тиражи '+(cmReverse?'наверху':'внизу')+' · серый — история · жёлтый — последний столб · зелёный — отметка'+(k2?' · К2: 9 столбцов распределены по ГР0/1/2/3/4/4+. В клетках номера концентраций, А показывает их числа.':(cmConcentration?' · КОНЦ: 9 групп, кружок — ст1–10':''))+'</div><div class="cm-scroll"><table class="cm-table"><thead><tr><th class="cm-draw">Тираж</th>'+heads+'<th class="cm-parity">Св</th></tr></thead><tbody>'+rows.join('')+'</tbody><tfoot>'+footer+'</tfoot></table></div>'+card+'</section>';
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.id==='tableMatrixBtn'){cmOpen=!cmOpen;cmSaveState();cmRender();return}if(b?.id==='tableTrgBtn'){cmTrg=!cmTrg;cmOpen=true;cmSaveState();cmRender();return}if(!cmOpen)return;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.id==='tableMatrixBtn'){cmOpen=!cmOpen;cmSaveState();cmRender();return}if(b?.id==='tableTrgBtn'){cmTrg=!cmTrg;cmOpen=true;cmSaveState();cmRender();return}if(!cmOpen&&matrixSlotMode!==4)return;
  const manualCell=!b&&e.target.closest('#tableMatrixPanel .cm-table tbody td[data-cm-draw][data-cm-col]');
  if(cmExactMatchMode&&!cmConcentration&&manualCell){
   const key=manualCell.dataset.cmExactKey;
@@ -778,7 +780,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.i
   b.setAttribute('aria-pressed',String(cmManualCheckMode));
   b.closest('.cm-panel')?.classList.toggle('cm-check-mode',cmManualCheckMode);
   return;
- }if(action==='close')cmOpen=false;if(action==='reverse')cmReverse=!cmReverse;if(action==='concentration'){cmConcentration=!cmConcentration;cmSelected=null;cmManualCheckMode=false;cmExactMatchMode=false;cmExactSelectedKey=null;cmExactSelectedCell=null;cmPairMode=false;cmPairRowOverrides.clear();if(!cmConcentration)cmConcSlot=0;}
+ }if(action==='close'){if(matrixSlotMode===4){setMatrixSlotMode(4);return}cmOpen=false}if(action==='reverse')cmReverse=!cmReverse;if(action==='concentration'){cmConcentration=!cmConcentration;cmSelected=null;cmManualCheckMode=false;cmExactMatchMode=false;cmExactSelectedKey=null;cmExactSelectedCell=null;cmPairMode=false;cmPairRowOverrides.clear();if(!cmConcentration)cmConcSlot=0;}
 if(action==='tie'&&cmConcentration)cmTie=!cmTie;
 if(action==='conc-slot'&&cmConcentration){const k=Number(b.dataset.cmSlot);if([1,2,3,4].includes(k)){cmConcSlot=cmConcSlot===k?0:k;cmSelected=null;}}
 if(action==='occ-group'&&!cmConcentration){const value=b.dataset.cmGroup==='all'?'all':Number(b.dataset.cmGroup);if(value==='all'||[0,1,2,3,4].includes(value))cmGroupFilter=cmGroupFilter===value?null:value;}if(action==='temp')cmTemperature=!cmTemperature;if(action==='numbers'){if(cmPairMode&&!cmConcentration){cmPairNumbers=!cmPairNumbers;cmPairRowOverrides.clear()}else cmNumbers=!cmNumbers;}if(action==='sum')cmSum=!cmSum;if(action==='parity'){const mode=b.dataset.cmParity;if(['even','odd'].includes(mode))cmParity=cmParity===mode?'all':mode;}if(action==='mirror'){tableMirrorPairs=!tableMirrorPairs;renderTableDrawer();return;}if(action==='fort'){cmFort=!cmFort;cmSaveState();cmRender();return;}if(action==='row-numbers'){const id=Number(b.dataset.cmRow);if(cmPairMode&&!cmConcentration){if(cmPairRowOverrides.has(id))cmPairRowOverrides.delete(id);else cmPairRowOverrides.add(id);}else if(cmDrawOrder.has(id)){cmDrawOrder.delete(id);cmIndividual.add(id)}else if(cmIndividual.has(id))cmIndividual.delete(id);else cmIndividual.add(id);}
@@ -944,6 +946,7 @@ $('m3Numbers').addEventListener('click',e=>{
  renderM3Groups();
 });
 function syncMatrixSlotButtons(){
+ $('tableDrawer').classList.toggle('m4-open',matrixSlotMode===4);
  renderM3Groups();
  $('tableMatrixModes')?.querySelectorAll('[data-matrix-slot]').forEach(b=>{
   const active=Number(b.dataset.matrixSlot)===matrixSlotMode;
@@ -970,6 +973,7 @@ function syncTableLayoutButtons(){
 }
 function setTableLayoutMode(mode){
  if(!Number.isInteger(mode)||mode<1||mode>5)return;
+ if(matrixSlotMode===4)setMatrixSlotMode(4);
  tableLayoutMode=tableLayoutMode===mode?0:mode;
  try{sessionStorage.setItem(TABLE_LAYOUT_KEY,String(tableLayoutMode))}catch(e){}
  renderTableDrawer();
@@ -1032,7 +1036,7 @@ function renderPick(){$('pickgrid').innerHTML=Array.from({length:80},(_,i)=>i+1)
 function hitCell(h,selectedCount){const prize=prizeForHits(selectedCount,h);if(prize){return `<div class="hitbox"><div class="hits fire"><span class="flame">🔥</span><span>${h}</span></div><div class="prize">Сумма<br>${money(prize)}</div></div>`}const cl=h===0?'z':h>=2?'h':'o';return `<div class="hitbox"><div class="hits ${cl}">${h}</div></div>`}
 function historyBalls(d){return historyOrder==='asc'?[...d.balls].sort((a,b)=>a-b):d.balls}
 function histRow(d,nums){const balls=historyBalls(d);const transitions=historyTransitions&&window.ComboHistoryTransitions?window.ComboHistoryTransitions(d):new Set();return `<div class="hrow"><div class="hcell"><div class="hdraw">${d.draw}</div><div class="hsub">Столб ${drawColumn(d)??'—'}</div><div class="hdate">${d.date} ${d.time}</div></div><div class="hcell">${hitCell(hitsFor(nums,d),nums.length)}</div><div class="hcell drawnums">${balls.map(n=>`<span class="dn ${nums.includes(n)?'hit':''} ${historyMarks.has(n)?'mark':''} ${transitions.has(Number(n))?'transition':''}" data-hn="${n}" role="button" tabindex="0" aria-pressed="${historyMarks.has(n)?'true':'false'}">${fmt(n)}</span>`).join('')}</div></div>`}
-function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=m3flip120326b">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
+function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=m4matrix120326a">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
 function bindHistoryOrder(){const transitions=$('historyTransitionsBtn');if(transitions)transitions.onclick=()=>{historyTransitions=!historyTransitions;renderHistory()};document.querySelectorAll('#historyBox [data-history-order]').forEach(b=>b.onclick=()=>{historyOrder=b.dataset.historyOrder;renderHistory()})}
 function markBarHTML(){const a=[...historyMarks].sort((x,y)=>x-y);return `<div class="markHelp">Нажмите на любое число в тираже — это же число подсветится во всех показанных тиражах. Можно отметить несколько.</div>${a.length?`<div class="markBar"><span class="muted">Подсвечено:</span>${a.map(n=>`<span class="markChip">${fmt(n)}</span>`).join('')}<button id="markClear" class="markClear" type="button">Снять всё</button></div>`:''}`}
 function toggleHistoryMark(n){n=Number(n);if(!Number.isInteger(n)||n<1||n>80)return;if(historyMarks.has(n)){historyMarks.delete(n);selected=selected.filter(x=>x!==n);}else{if(!selected.includes(n) && selected.length>=10){alert('Максимум 10 чисел в комбинации');return}historyMarks.add(n);if(!selected.includes(n))selected=[...selected,n];}renderPick();renderHistory();}
@@ -1249,13 +1253,13 @@ if($('closeTableDrawer'))$('closeTableDrawer').onclick=closeTableDrawer;
 if($('tableActiveBtn'))$('tableActiveBtn').onclick=toggleTableHighlight;
 if($('tableOrderBtn'))$('tableOrderBtn').onclick=toggleTableRecentOrder;
 loadSavedAnyCombos();renderSavedCombos();renderPick();syncTableHeadButtons();load();
-if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=m3flip120326b',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
+if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=m4matrix120326a',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
 </script>
-<script src="m1-concentration-v1.js?v=m3flip120326b"></script>
-<script src="m2-row-matrix-v1.js?v=m3flip120326b"></script>
-<script src="combo-table-lock-v1.js?v=m3flip120326b"></script>
-<script src="combo-search-v1.js?v=m3flip120326b"></script>
-<script src="combo-max-details-v1.js?v=m3flip120326b"></script>
+<script src="m1-concentration-v1.js?v=m4matrix120326a"></script>
+<script src="m2-row-matrix-v1.js?v=m4matrix120326a"></script>
+<script src="combo-table-lock-v1.js?v=m4matrix120326a"></script>
+<script src="combo-search-v1.js?v=m4matrix120326a"></script>
+<script src="combo-max-details-v1.js?v=m4matrix120326a"></script>
 <script id="comboAutoUpdate">
 (()=>{
  const current=document.querySelector('meta[name="app-build"]')?.content||'';
