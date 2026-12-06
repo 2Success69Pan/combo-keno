@@ -18,8 +18,9 @@ function toggleCheck(cell){
 const visibleRows=new Set(Array.isArray(st.perDraw)?st.perDraw.map(Number):[]);
 const orderedRows=new Set(Array.isArray(st.order)?st.order.map(Number):[]);
 const actDigits=new Set(Array.isArray(st.actDigits)?st.actDigits.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=9):[]);
+const hiddenDigits=new Set(st.unitsOnly&&Array.isArray(st.hiddenDigits)?st.hiddenDigits.filter(n=>Number.isInteger(n)&&n>=0&&n<=9):[]);
 if(!st.unitsOnly)st.act=false;
-const save=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({...st,marks:[...marks],checks:[...checks],perDraw:[...visibleRows],order:[...orderedRows],actDigits:[...actDigits]}))}catch(e){}};
+const save=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({...st,hiddenDigits:[...hiddenDigits],marks:[...marks],checks:[...checks],perDraw:[...visibleRows],order:[...orderedRows],actDigits:[...actDigits]}))}catch(e){}};
 const esc=t=>String(t??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const valid=d=>d&&Number.isSafeInteger(Number(d.draw))&&Array.isArray(d.balls)&&d.balls.length===20&&d.balls.every(n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=80)&&new Set(d.balls.map(Number)).size===20;
 const rowOf=n=>Math.floor((Number(n)-1)/10)+1;
@@ -52,10 +53,13 @@ function markup(){
  const draws=data(),winIndex=Array(9).fill(-1),freq=Array(9).fill(0);
  draws.forEach((d,i)=>{const w=rowWinner(d);freq[w]++;if(winIndex[w]<0||!st.reverse)winIndex[w]=i});
  const btn=(action,name,active=false,attr='')=>'<button type="button" data-m2="'+action+'" class="'+(active?'active':'')+'" aria-pressed="'+!!active+'" '+attr+'>'+name+'</button>';
+ const digitButtons='<span class="m2-digit-filters" role="group" aria-label="Скрыть цифры в режиме 01">'+[1,3,5,7,9,2,4,6,8,0].map(digit=>
+  btn('hide-digit',digit,hiddenDigits.has(digit),'data-value="'+digit+'" aria-label="Скрыть цифру '+digit+'" '+(st.unitsOnly?'':'disabled'))
+ ).join('')+'</span>';
  const toolbar='<div class="m2-toolbar"><strong>М2 · Матрица строк 01–80</strong>'+btn('close','✕')+btn('numbers','А',st.numbers)+
  '<select id="m2Depth" aria-label="Глубина">'+[20,50,100,200,500].map(n=>'<option value="'+n+'"'+(st.count===n?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
  btn('sum','СУМ',st.sum)+btn('mirror','🪞 Зеркало',st.mirror)+btn('fort','ФОРТ',st.fort)+
- btn('refresh','⟳ Обновить')+btn('reverse','↑↓ Перевернуть')+btn('temp','🌡 Температура',st.temp)+btn('trg','🔺 TRG',st.trg)+
+ btn('refresh','⟳ Обновить')+btn('reverse','↑↓ Перевернуть')+digitButtons+btn('temp','🌡 Температура',st.temp)+btn('trg','🔺 TRG',st.trg)+
  btn('even','ЧЁТ',st.even==='even')+btn('odd','НЕЧЁТ',st.even==='odd')+'</div>';
  const filter='<div class="m2-toolbar m2-filters"><span class="m2-caption">Чисел в строке</span>'+[0,1,2,3,4,'all'].map(n=>btn('filter',n==='all'?'ВСЕ':n===4?'4+':n,st.filter===n,'data-value="'+n+'"')).join('')+btn('check','✔',st.checkMode,'title="Ручные галочки: нажмите на любую клетку, повторно — убрать" aria-label="Режим ручных галочек"')+'</div>';
  const sliders='<div class="m2-sliders"><label>Пустые строки <input id="m2Empty" type="range" min="0" max="10" value="'+st.empty+'"><output>'+st.empty+'</output></label><label>Сократить частоту <input id="m2Reduce" type="range" min="0" max="20" value="'+st.reduce+'"><output>'+st.reduce+'</output></label><span class="m2-act-tools">'+btn('act','АКТ',st.unitsOnly&&st.act,st.unitsOnly?'title="АКТ: нажмите на цифру в матрице для подсветки всех её повторений"':'disabled title="Сначала включите 01"')+btn('units','01',st.unitsOnly,'title="Скрыть десятки / вернуть полные числа" aria-label="Показывать только единицы"')+'</span></div>';
@@ -71,7 +75,7 @@ function markup(){
    const trail=!winRow&&winIndex[k]>=0&&(st.reverse?i<winIndex[k]:i>winIndex[k]);
    const color=marks.has(d.draw+':'+k)?' marked':isLast?' latest':winRow?' past':trail?' trail':'';
    const filtered=st.filter!=='all'&&selectedOccupancy(occupied)?' occupancy':'';
-   const list=numbers.filter(show);
+   const list=numbers.filter(n=>show(n)&&(!st.unitsOnly||!hiddenDigits.has(n%10)));
    const cellsText=(st.sum?'<span class="m2-sum">'+list.reduce((a,b)=>a+b,0)+'</span>':(st.numbers||visibleRows.has(Number(d.draw))||orderedRows.has(Number(d.draw))?list.map(n=>{
     let classes=[];
     if(colOf(n)===win)classes.push('winner-number');
@@ -159,7 +163,12 @@ document.addEventListener('click',e=>{
  if(act==='check')st.checkMode=!st.checkMode;
  if(act==='units'){
   st.unitsOnly=!st.unitsOnly;
-  if(!st.unitsOnly){st.act=false;actDigits.clear()}
+  if(!st.unitsOnly){st.act=false;actDigits.clear();hiddenDigits.clear()}
+ }
+ if(act==='hide-digit'){
+  if(!st.unitsOnly)return;
+  const digit=Number(val);
+  if(hiddenDigits.has(digit))hiddenDigits.delete(digit);else hiddenDigits.add(digit);
  }
  if(act==='act'){
   if(!st.unitsOnly)return;
@@ -217,6 +226,10 @@ const style=document.createElement('style');style.id='m2RowsStyle';style.textCon
  '#m2RowsPanel .m2-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:5px 0 9px}',
  '#m2RowsPanel .m2-toolbar button,#m2RowsPanel .m2-toolbar select{min-height:38px;padding:7px;border:1px solid #416480;border-radius:8px;background:#173851;color:#eef7ff;font-weight:800;font-size:12px}',
  '#m2RowsPanel button.active{background:#207048!important;border-color:#74e5a3!important;color:white!important}',
+ '#m2RowsPanel .m2-digit-filters{display:inline-grid;grid-template-columns:repeat(5,1.4rem);gap:2px}',
+ '#m2RowsPanel .m2-digit-filters button{min-height:24px;padding:1px;border-radius:4px}',
+ '#m2RowsPanel .m2-digit-filters button:disabled{opacity:.45}',
+ '#m2RowsPanel .m2-digit-filters button.active{text-decoration:line-through}',
  '#m2RowsPanel .m2-caption{font-size:11px;color:#c4d8e8}',
  '#m2RowsPanel .m2-filters{gap:4px}',
  '#m2RowsPanel .m2-filters button{padding:5px;min-width:23px}',
