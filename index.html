@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061321">
-<meta name="app-build" content="daygrid121326b">
-<meta name="app-version" content="4.8.124">
-<link rel="manifest" href="manifest.webmanifest?v=daygrid121326b">
+<meta name="app-build" content="returns121326c">
+<meta name="app-version" content="4.8.125">
+<link rel="manifest" href="manifest.webmanifest?v=returns121326c">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="xray-v1.css?v=daygrid121326b">
+<link rel="stylesheet" href="xray-v1.css?v=returns121326c">
 <title>COMBO KENO</title>
 <style>
 :root{--bg:#04111e;--p:#0c2135;--p2:#102a43;--line:#274863;--text:#f3f8fc;--muted:#9eb0c1;--green:#6fd33f;--green2:#2e8f2b;--gold:#ffbd23;--red:#ff453a;--blue:#35a9ff}
@@ -130,6 +130,32 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #tableDrawer .tableDrawerHead b{min-width:0;white-space:nowrap}
 #tableDrawer .tableMatrixSwitchRow{display:grid;grid-template-columns:minmax(54px,1fr) minmax(0,1fr);gap:6px;margin:0 0 5px;align-items:stretch}
 #tableDrawer #closeTableDrawer{width:100%;min-width:0;padding:5px 4px;font-size:12px;line-height:1.2}
+#showReturns{padding:5px 9px;min-height:32px;border-radius:9px;font-size:13px}
+#showReturns[aria-pressed="true"],.returnPick button[aria-pressed="true"]{background:#176641;border-color:#76df9b}
+.returnPanel{min-width:0;margin:6px 0 12px;color:#d9ecfb;font-size:12px}
+.returnPanel p{margin:6px 0;line-height:1.45}
+.returnSelect{display:grid;grid-template-columns:2fr 3fr;gap:5px;margin:6px 0}
+.returnSelect select{min-width:0;width:100%;padding:8px 2px;background:#102e47;color:#fff;border:1px solid #416987;border-radius:8px;font-size:12px}
+.returnStamp{padding:3px 0 6px;font-variant-numeric:tabular-nums}
+.returnPick{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:2px 0 7px}
+.returnPick button{min-width:0;padding:8px 0;font-size:12px;border-radius:6px}
+.returnPick button:disabled{opacity:.52}
+.returnBalance{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;padding:8px 0;border-top:1px solid #315572}
+.returnBalance strong,.returnLegend span:last-child,.returnScroll th.stillOut{color:#ffd27a}
+.returnBalance strong{font-size:14px}
+.returnScroll{max-width:100%;overflow-x:auto;border-radius:7px;background:#081c30}
+.returnScroll table{border-collapse:collapse;width:100%;font-size:clamp(11px,3vw,13px);font-variant-numeric:tabular-nums}
+.returnScroll td,.returnScroll th{padding:6px 2px;min-width:21px;text-align:center;border:1px solid #29455c;white-space:nowrap}
+.returnScroll th{background:#13334d;color:#e3eff9}
+.returnScroll td{color:#7590a8}
+.returnScroll td:nth-last-child(-n+2){color:#fff;font-weight:800}
+.returnScroll td.firstBack{background:#10683f;color:#f1fff5;font-weight:800}
+.returnScroll td.again{background:#154f83;color:#e2f2ff;font-weight:800}
+.returnLegend{display:flex;gap:5px 12px;flex-wrap:wrap;margin:7px 0;font-weight:700}
+.returnLegend span:first-child{color:#70edaa}
+.returnLegend span:nth-child(2){color:#78c7ff}
+.returnPanel summary{cursor:pointer;padding:5px 0;color:#c0ddf3}
+@media(max-width:380px){.tableTopStats:has(#showReturns){gap:6px}.returnSelect select{font-size:11px}}
 .dayPanel,.dayHistory,.dayNote{font-size:12px;color:#c9ddec;margin-top:8px}
 .dayTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .dayTabs button{padding:8px 2px;font-size:14px;border-radius:9px;font-variant-numeric:tabular-nums}
@@ -332,7 +358,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 </style></head>
 <body>
 <div class="app">
-<header class="top"><img class="logo" src="icon-192.png" alt=""><div><div class="title">COMBO KENO</div><div id="dbline" class="dbline">База загружается…</div><div class="topmeta"><span class="version">Версия v4.8.124</span><button id="refreshBtn" class="refresh" type="button">↻ Обновить</button></div></div></header>
+<header class="top"><img class="logo" src="icon-192.png" alt=""><div><div class="title">COMBO KENO</div><div id="dbline" class="dbline">База загружается…</div><div class="topmeta"><span class="version">Версия v4.8.125</span><button id="refreshBtn" class="refresh" type="button">↻ Обновить</button></div></div></header>
 <div id="refreshStatus" class="refresh-status hidden" role="status" aria-live="polite"></div>
 
 <section id="our" class="section on">
@@ -362,7 +388,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 </div>
 <div id="tableDrawer" class="tableDrawer hidden">
   <div class="tableDrawerHead"><b>📊 Таблица</b><button id="tableRefreshBtn" type="button" aria-label="Обновить все данные" title="Обновить тиражи и все данные">⟳</button><button id="tableLockBtn" class="tableHeadToggle tableLockBtn" type="button" aria-pressed="false" aria-label="Закрепить цветные числа" title="Закрепить цветные числа">🔒</button><button id="tableActiveBtn" class="tableHeadToggle" type="button" aria-pressed="false">Актив</button><button id="tableOrderBtn" class="tableHeadToggle" type="button" aria-pressed="false">Воз</button></div>
-  <div class="tableMatrixSwitchRow"><button id="closeTableDrawer" type="button">▼</button><div id="tableLayoutModes" class="tableLayoutModes" role="group" aria-label="Виды таблицы"><button type="button" data-table-layout="1" aria-pressed="false" title="Т1: стандартная таблица 10 × 8">Т1</button><button type="button" data-table-layout="2" aria-pressed="false" title="Т2: зеркальная таблица, пары чисел">Т2</button><button type="button" data-table-layout="3" aria-pressed="false" title="Т3: девять вертикальных столбцов 1, 2, 4, 8, 7, 5 | 3, 6, 9">Т3</button><button type="button" data-table-layout="4" aria-pressed="false" title="Т4: место для следующей таблицы">Т4</button><button type="button" data-table-layout="5" aria-pressed="false" title="Т5: переходы за день, на один или два тиража вперёд">Т5</button></div></div>
+  <div class="tableMatrixSwitchRow"><button id="closeTableDrawer" type="button">▼</button><div id="tableLayoutModes" class="tableLayoutModes" role="group" aria-label="Виды таблицы"><button type="button" data-table-layout="1" aria-pressed="false" title="Т1: стандартная таблица 10 × 8">Т1</button><button type="button" data-table-layout="2" aria-pressed="false" title="Т2: зеркальная таблица, пары чисел">Т2</button><button type="button" data-table-layout="3" aria-pressed="false" title="Т3: девять вертикальных столбцов 1, 2, 4, 8, 7, 5 | 3, 6, 9">Т3</button><button type="button" data-table-layout="4" aria-pressed="false" title="Т4: место для следующей таблицы">Т4</button><button type="button" data-table-layout="5" aria-pressed="false" title="Т5: переходы за день и остаток группы">Т5</button></div></div>
   <div class="tableMatrixSlotRow"><span class="tableSlotCaption">Матрицы</span><div id="tableMatrixModes" class="tableLayoutModes" role="group" aria-label="Будущие матрицы М1–М5"><button type="button" data-matrix-slot="1" aria-pressed="false" title="М1: матрица концентраций к1–к9, колонка Св, архив анализа">М1</button><button type="button" data-matrix-slot="2" aria-pressed="false" title="М2: матрица строк по тиражам — 8 диапазонов по 10 чисел">М2</button><button type="button" data-matrix-slot="3" aria-pressed="false" title="М3: выход победившего столба из группы предыдущего тиража">М3</button><button type="button" data-matrix-slot="4" aria-pressed="false" title="М4: большая матрица столбов">М4</button><button type="button" data-matrix-slot="5" aria-pressed="false" title="М5: место для новой матрицы">М5</button></div></div>
   <div id="m1Panel" hidden></div>
   <div id="m2RowsPanel" hidden></div><section id="m3Groups" hidden><div class="m3-toolbar"><div class="m3-controls"><span id="m3Title">М3 · Выход из групп</span> <button id="m3Numbers" type="button" aria-label="Числа тиража по группам" aria-pressed="false">Чис</button> <span class="m3-selection-tools"><button id="m3Units" type="button" aria-label="Только последняя цифра" title="Только последняя цифра" aria-pressed="false">01</button> <button id="m3Tens" type="button" aria-label="Только десятки" title="Только десятки" aria-pressed="false">02</button> <button id="m3Target" type="button" aria-label="Отмечать числа во всей М3" title="Отмечать числа во всей М3" aria-pressed="false">🎯</button></span> <label>Тиражей <input id="m3Count" type="number" inputmode="numeric" min="1" step="1" value="50"></label><button id="m3Flip" type="button" aria-label="Перевернуть числа" title="Перевернуть числа" aria-pressed="false">🔁</button><button type="button" id="m3Repeat" aria-pressed="false" aria-label="Переходы из предыдущего тиража" title="Переходы из предыдущего тиража">P</button></div><div id="m3Pages" hidden><button type="button" id="m3Newer">Новее</button> <span id="m3Range"></span> <button type="button" id="m3Older">Старее</button></div></div><table aria-labelledby="m3Title"><thead><tr><th scope="col">Тираж</th><th scope="col">гр0</th><th scope="col">гр1</th><th scope="col">гр2</th><th scope="col">гр3</th><th scope="col">гр4+</th></tr></thead><tbody id="m3Rows"></tbody></table></section>
@@ -378,14 +404,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <button class="nav" data-sec="history"><b>◷</b>История</button>
 </div><div class="footrow2">
 <button id="tableDrawerBtn" class="nav" type="button"><b>📊</b>Таблица</button>
-<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=daygrid121326b'"><b>🔁</b>Интервалы</button>
+<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=returns121326c'"><b>🔁</b>Интервалы</button>
 <div class="navSpacer"></div><div class="navSpacer"></div>
 </div></div></nav>
 
-<script src="xray-engine-v1.js?v=daygrid121326b"></script>
-<script src="xray-ui-v1.js?v=daygrid121326b"></script>
-<script src="xray-archive-tools-v1.js?v=daygrid121326b"></script>
-<script src="xray-analog-columns-v1.js?v=daygrid121326b"></script>
+<script src="xray-engine-v1.js?v=returns121326c"></script>
+<script src="xray-ui-v1.js?v=returns121326c"></script>
+<script src="xray-archive-tools-v1.js?v=returns121326c"></script>
+<script src="xray-analog-columns-v1.js?v=returns121326c"></script>
 <script>
 'use strict';
 
@@ -852,6 +878,148 @@ const TABLE_LAYOUTS={
 };
 function tableLayoutConfig(){return TABLE_LAYOUTS[tableLayoutMode]||TABLE_LAYOUTS[0]}
 function tableLayoutNumbers(){return Array.from({length:80},(_,i)=>i+1)}
+// Т5: follow one fixed set for up to eight draws within the same day.
+const returnView={open:false,manual:false,date:'',anchor:0,picked:[]};
+const returnSteps=8;
+
+function traceReturns(group,following){
+ const pending=new Set(group);
+ const steps=[];
+ for(const draw of following.slice(0,returnSteps)){
+  const hits=new Set(draw.balls.map(Number).filter(n=>group.includes(n)));
+  const fresh=new Set();
+  for(const n of hits)if(pending.delete(n))fresh.add(n);
+  steps.push({draw:Number(draw.draw),hits,fresh,left:pending.size});
+ }
+ return {steps,pending};
+}
+
+function returnPanel(draws){
+ if(!draws.length)return '<p>Загрузка тиражей…</p>';
+ const dates=new Map();
+ for(let i=draws.length-1;i>=0;i--){
+  const item=draws[i];
+  if(!dates.has(item.date)){
+   if(dates.size===28)break;
+   dates.set(item.date,[]);
+  }
+  dates.get(item.date).push(item);
+ }
+ const state=returnView;
+ const date=state.date||draws.at(-1).date;
+ const day=(dates.get(date)||[]).slice().reverse();
+ const dateOptions=Array.from(dates.keys(),value=>{
+  const label=String(value).replace(/[^0-9.]/g,'');
+  return `<option value="${label}" ${state.date===value?'selected':''}>${label}</option>`;
+ }).join('');
+ const anchors=[];
+ for(let i=0;i<day.length;i++){
+  const draw=Number(day[i].draw);
+  if(!state.manual && (!i||Number(day[i-1].draw)!==draw-1))continue;
+  const balls=day[i].balls.map(Number);
+  const group=state.manual ? balls : balls.filter(n=>day[i-1].balls.some(x=>Number(x)===n));
+  if(state.manual||group.length>=7)anchors.push({i,draw,group});
+ }
+ anchors.reverse();
+ const active=state.anchor ? anchors.find(x=>x.draw===state.anchor) : anchors[0];
+ const options=anchors.map(x=>{
+  const label=state.manual ? '№'+x.draw : (x.draw-1)+' → '+x.draw+' · '+x.group.length;
+  return `<option value="${x.draw}" ${state.anchor===x.draw?'selected':''}>${label}</option>`;
+ }).join('');
+ const controls=`<div class="dayTabs">
+  <button type="button" data-return-mode="auto" aria-pressed="${!state.manual}">Переходы 7+</button>
+  <button type="button" data-return-mode="manual" aria-pressed="${state.manual}">Свои 7</button>
+ </div>
+ <div class="returnSelect">
+  <select id="returnDate" aria-label="День наблюдения"><option value="">Последний день</option>${dateOptions}</select>
+  <select id="returnAnchor" aria-label="Начало наблюдения"><option value="">${state.manual?'Последний тираж':'Последний переход'}</option>${options}</select>
+ </div>`;
+ if(!active)return controls+'<p>За выбранный день нет подходящего тиража. Выберите другой день или режим «Свои 7».</p>';
+ const start=day[active.i];
+ const stamp=String(start.date+' '+start.time).replace(/[^0-9.: ]/g,'');
+ let body=controls+`<div class="returnStamp">№${active.draw} · ${stamp} · ${state.manual?'Выбрано '+state.picked.length+'/7':'Общих чисел '+active.group.length}</div>`;
+ if(state.manual){
+  body+='<div class="returnPick">'+active.group.map(n=>{
+   const selected=state.picked.includes(n);
+   const disabled=!selected && state.picked.length===7;
+   return `<button type="button" data-return-ball="${n}" aria-pressed="${selected}" ${disabled?'disabled':''}>${fmt(n)}</button>`;
+  }).join('')+'</div>';
+  if(state.picked.length<7)return body+'<p>Выбери семь чисел. Вверху они показаны в порядке выпадения. Повторное нажатие снимает отметку.</p>';
+ }
+ const group=state.manual ? state.picked : active.group;
+ const following=day.slice(active.i+1,active.i+1+returnSteps);
+ const {steps,pending}=traceReturns(group,following);
+ const finished=steps.find(s=>!s.left);
+ const closed=steps.length===returnSteps||date!==draws.at(-1).date||String(day.at(-1).time).trim()===COMBO_DRAW_TIMES.at(-1);
+ const status=finished ? 'Все вернулись к №'+finished.draw : closed ? 'Конец наблюдения' : 'Ждём №'+(Number(day.at(-1).draw)+1);
+ body+=`<div class="returnBalance"><strong>Остаток ${pending.size} · ${Array.from(pending,fmt).join(' ')||'—'}</strong><span>${status}</span></div>`;
+ const head=group.map(n=>`<th scope="col" class="${pending.has(n)?'stillOut':''}">${fmt(n)}</th>`).join('');
+ const rows=steps.map(s=>{
+  const cells=group.map(n=>{
+   if(!s.hits.has(n))return '<td>·</td>';
+   const cls=s.fresh.has(n)?'firstBack':'again';
+   return `<td class="${cls}">${fmt(n)}</td>`;
+  }).join('');
+  return `<tr><th scope="row">${s.draw}</th>${cells}<td>${s.hits.size}</td><td>${s.left}</td></tr>`;
+ }).join('');
+ return body+`<div class="returnScroll"><table aria-label="Возврат чисел по тиражам">
+  <thead><tr><th scope="col">Тираж</th>${head}<th scope="col">Есть</th><th scope="col">Ост.</th></tr></thead>
+  <tbody>${rows}</tbody></table></div>
+  <div class="returnLegend"><span>Первый возврат</span><span>Повтор</span><span>Ещё ждём</span></div>
+  <details><summary>Как читать таблицу</summary>
+   <p>Переходы 7+ берут все общие числа двух соседних тиражей. В «Свои 7» ты выбираешь их сам. Отсчёт начинается со следующего тиража и идёт до восьмого шага или конца дня.</p>
+   <p>«Есть» — сколько чисел группы выпало в строке. «Ост.» — сколько ещё ни разу не вернулось. Повтор не уменьшает остаток. Это история совпадений, преимущества для ставки проверка не показала.</p>
+  </details>`;
+}
+
+function bindReturnPanel(box){
+ const state=returnView;
+ const toggle=box.querySelector('#showReturns');
+ if(!toggle)return;
+ toggle.onclick=()=>{
+  state.open=!state.open;
+  renderTableDrawer();
+ };
+ const panel=box.querySelector('.returnPanel');
+ if(!panel)return;
+ const refresh=()=>{
+  panel.innerHTML=returnPanel(DRAWS);
+ };
+ panel.onchange=event=>{
+  const input=event.target;
+  if(input.id==='returnDate'){
+   state.date=input.value;
+   state.anchor=0;
+  }else if(input.id==='returnAnchor'){
+   state.anchor=Number(input.value);
+   if(state.anchor && !state.date)state.date=panel.querySelector('#returnDate').options[1].value;
+  }else return;
+  state.picked=[];
+  refresh();
+ };
+ panel.onclick=event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  if(button.dataset.returnMode){
+   const manual=button.dataset.returnMode==='manual';
+   if(manual===state.manual)return;
+   state.manual=manual;
+   state.anchor=0;
+   state.picked=[];
+  }else if(button.dataset.returnBall){
+   // Pin a manual selection to its original draw, including across live updates.
+   const n=Number(button.dataset.returnBall);
+   const date=panel.querySelector('#returnDate');
+   const anchor=panel.querySelector('#returnAnchor');
+   state.date=date.value||date.options[1].value;
+   state.anchor=Number(anchor.value||anchor.options[1].value);
+   if(state.picked.includes(n))state.picked=state.picked.filter(x=>x!==n);
+   else if(state.picked.length<7)state.picked.push(n);
+  }else return;
+  refresh();
+ };
+}
+
 // Т5. Each completed transition contributes once per triple shared with the current draw.
 let tableDayStep=1;
 const tableDayMinimum=8;
@@ -1187,7 +1355,10 @@ function renderTableDrawer(live=false){const preservedScroll=captureTableScroll(
 <button type="button" class="lg c4 ${tablePaintColor==='c4'?'paintOn':''}" data-paint="c4">4 голуб</button>
 <button type="button" class="lg c5 ${tablePaintColor==='c5'?'paintOn':''}" data-paint="c5">5 синий</button>
 </div>`;
-const daily=tableLayoutMode===5 ? tableDayView(DRAWS,tableDayStep) : null;
+const showReturnPanel=tableLayoutMode===5 && returnView.open;
+const daily=tableLayoutMode===5 && !showReturnPanel ? tableDayView(DRAWS,tableDayStep) : null;
+const returnToggle=tableLayoutMode===5 ? `<button id="showReturns" type="button" aria-pressed="${returnView.open}">Остаток</button>` : '';
+const returnSection=showReturnPanel ? `<section class="returnPanel">${returnPanel(DRAWS)}</section>` : '';
 const renderNumber=(n,index)=>{const meta=numberMap.get(n);let cls='';if(meta){if(meta.manualColor) cls=meta.manualColor;else if(meta.colors.length>1) cls='overlap';else if(meta.colors.length===1) cls=meta.colors[0];else if(meta.manual) cls='manual';}
  if(daily){
   if(daily.ready && index<6)cls+=' dayPick';
@@ -1202,7 +1373,9 @@ box.innerHTML=`<div class="tableTopStats">
  <span>Отмечено <b>${nums.length}</b></span>
  <span>Сумма <b>${tableSum(nums)}</b></span>
  <button type="button" id="tableUnitsOnly" aria-pressed="${tableUnitsOnly}" aria-label="01 — показывать только единицы в таблице" title="Показывать только единицы">01</button>
-</div>`+legend+(daily?.header||'')+`<div class="tableGrid" data-layout="${tableLayoutMode}" style="--table-grid-columns:${tableLayoutConfig().columns}">${grid}</div>`+(daily?.history||'')+pairControls+`<div class="tableActions"><button id="tableRandomInfo" class="ghost" type="button">Тиры: ${tableRecentWindow||'5 / 10 / 20'}</button><button id="tableClearAll" type="button">Очистить</button></div>`+`<div class="muted" style="margin-top:8px">${tableLayoutMode>0&&!TABLE_LAYOUTS[tableLayoutMode]?`Т${tableLayoutMode}: схема пока не задана. До добавления новой схемы показана исходная таблица. `:''}Таблица сделана в формате ${tableLayoutConfig().description}. Список тиров свёрнут. Нажмите 5, 10 или 20 либо введите количество — откроются последние тиражи. ЧЁТ / НЕЧЁТ скрывают остальные числа; повторное нажатие показывает все. Нажатие на тираж вставляет его числа в таблицу, повторное нажатие удаляет.</div>`+`<div class="recentModes" style="grid-template-columns:repeat(2,minmax(0,1fr))"><input id="tableCustomWindow" type="number" inputmode="numeric" min="1" step="1" value="${tableRecentWindow||''}" aria-label="Количество тиражей" placeholder="Сколько тиров" style="width:100%;min-width:0;background:#132f49;color:white;border:1px solid #416783;border-radius:10px;padding:10px"/><button type="button" id="tableCustomApply">Показать</button><button type="button" id="tableEvenFilter" aria-pressed="${tableParityFilter==='even'}" class="${tableParityFilter==='even'?'active':''}">ЧЁТ</button><button type="button" id="tableOddFilter" aria-pressed="${tableParityFilter==='odd'}" class="${tableParityFilter==='odd'?'active':''}">НЕЧЁТ</button><button type="button" id="tableReverseDigits" aria-pressed="${tableReverseDigits}" class="${tableReverseDigits?'active':''}" title="Перевернуть цифры только в тиражах">🔁</button><button type="button" id="tableMirrorPairs" aria-pressed="${tableMirrorPairs}" class="${tableMirrorPairs?'active':''}" title="Подсветить зеркальные пары в тиражах">🪞</button></div>`+`<div class="recentModes"><button type="button" class="${tableRecentWindow===5?'active':''}" data-twindow="5">5 тир</button><button type="button" class="${tableRecentWindow===10?'active':''}" data-twindow="10">10 тир</button><button type="button" class="${tableRecentWindow===20?'active':''}" data-twindow="20">20 тир</button></div>`+recentHtml+`<div class="tableOverlap"><b>Совпали — </b>${overlaps.length?overlaps.map(fmt).join(' '):'нет совпадений'}</div>`;
+ ${returnToggle}
+</div>`+returnSection+legend+(daily?.header||'')+`<div class="tableGrid" data-layout="${tableLayoutMode}" style="--table-grid-columns:${tableLayoutConfig().columns}">${grid}</div>`+(daily?.history||'')+pairControls+`<div class="tableActions"><button id="tableRandomInfo" class="ghost" type="button">Тиры: ${tableRecentWindow||'5 / 10 / 20'}</button><button id="tableClearAll" type="button">Очистить</button></div>`+`<div class="muted" style="margin-top:8px">${tableLayoutMode>0&&!TABLE_LAYOUTS[tableLayoutMode]?`Т${tableLayoutMode}: схема пока не задана. До добавления новой схемы показана исходная таблица. `:''}Таблица сделана в формате ${tableLayoutConfig().description}. Список тиров свёрнут. Нажмите 5, 10 или 20 либо введите количество — откроются последние тиражи. ЧЁТ / НЕЧЁТ скрывают остальные числа; повторное нажатие показывает все. Нажатие на тираж вставляет его числа в таблицу, повторное нажатие удаляет.</div>`+`<div class="recentModes" style="grid-template-columns:repeat(2,minmax(0,1fr))"><input id="tableCustomWindow" type="number" inputmode="numeric" min="1" step="1" value="${tableRecentWindow||''}" aria-label="Количество тиражей" placeholder="Сколько тиров" style="width:100%;min-width:0;background:#132f49;color:white;border:1px solid #416783;border-radius:10px;padding:10px"/><button type="button" id="tableCustomApply">Показать</button><button type="button" id="tableEvenFilter" aria-pressed="${tableParityFilter==='even'}" class="${tableParityFilter==='even'?'active':''}">ЧЁТ</button><button type="button" id="tableOddFilter" aria-pressed="${tableParityFilter==='odd'}" class="${tableParityFilter==='odd'?'active':''}">НЕЧЁТ</button><button type="button" id="tableReverseDigits" aria-pressed="${tableReverseDigits}" class="${tableReverseDigits?'active':''}" title="Перевернуть цифры только в тиражах">🔁</button><button type="button" id="tableMirrorPairs" aria-pressed="${tableMirrorPairs}" class="${tableMirrorPairs?'active':''}" title="Подсветить зеркальные пары в тиражах">🪞</button></div>`+`<div class="recentModes"><button type="button" class="${tableRecentWindow===5?'active':''}" data-twindow="5">5 тир</button><button type="button" class="${tableRecentWindow===10?'active':''}" data-twindow="10">10 тир</button><button type="button" class="${tableRecentWindow===20?'active':''}" data-twindow="20">20 тир</button></div>`+recentHtml+`<div class="tableOverlap"><b>Совпали — </b>${overlaps.length?overlaps.map(fmt).join(' '):'нет совпадений'}</div>`;
+if(tableLayoutMode===5)bindReturnPanel(box);
 if(daily){
  box.querySelectorAll('[data-day-step]').forEach(button=>{
   button.onclick=()=>{
@@ -1232,7 +1405,7 @@ function renderPick(){$('pickgrid').innerHTML=Array.from({length:80},(_,i)=>i+1)
 function hitCell(h,selectedCount){const prize=prizeForHits(selectedCount,h);if(prize){return `<div class="hitbox"><div class="hits fire"><span class="flame">🔥</span><span>${h}</span></div><div class="prize">Сумма<br>${money(prize)}</div></div>`}const cl=h===0?'z':h>=2?'h':'o';return `<div class="hitbox"><div class="hits ${cl}">${h}</div></div>`}
 function historyBalls(d){return historyOrder==='asc'?[...d.balls].sort((a,b)=>a-b):d.balls}
 function histRow(d,nums){const balls=historyBalls(d);const transitions=historyTransitions&&window.ComboHistoryTransitions?window.ComboHistoryTransitions(d):new Set();return `<div class="hrow"><div class="hcell"><div class="hdraw">${d.draw}</div><div class="hsub">Столб ${drawColumn(d)??'—'}</div><div class="hdate">${d.date} ${d.time}</div></div><div class="hcell">${hitCell(hitsFor(nums,d),nums.length)}</div><div class="hcell drawnums">${balls.map(n=>`<span class="dn ${nums.includes(n)?'hit':''} ${historyMarks.has(n)?'mark':''} ${transitions.has(Number(n))?'transition':''}" data-hn="${n}" role="button" tabindex="0" aria-pressed="${historyMarks.has(n)?'true':'false'}">${fmt(n)}</span>`).join('')}</div></div>`}
-function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=daygrid121326b">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
+function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=returns121326c">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
 function bindHistoryOrder(){const transitions=$('historyTransitionsBtn');if(transitions)transitions.onclick=()=>{historyTransitions=!historyTransitions;renderHistory()};document.querySelectorAll('#historyBox [data-history-order]').forEach(b=>b.onclick=()=>{historyOrder=b.dataset.historyOrder;renderHistory()})}
 function markBarHTML(){const a=[...historyMarks].sort((x,y)=>x-y);return `<div class="markHelp">Нажмите на любое число в тираже — это же число подсветится во всех показанных тиражах. Можно отметить несколько.</div>${a.length?`<div class="markBar"><span class="muted">Подсвечено:</span>${a.map(n=>`<span class="markChip">${fmt(n)}</span>`).join('')}<button id="markClear" class="markClear" type="button">Снять всё</button></div>`:''}`}
 function toggleHistoryMark(n){n=Number(n);if(!Number.isInteger(n)||n<1||n>80)return;if(historyMarks.has(n)){historyMarks.delete(n);selected=selected.filter(x=>x!==n);}else{if(!selected.includes(n) && selected.length>=10){alert('Максимум 10 чисел в комбинации');return}historyMarks.add(n);if(!selected.includes(n))selected=[...selected,n];}renderPick();renderHistory();}
@@ -1450,13 +1623,13 @@ if($('closeTableDrawer'))$('closeTableDrawer').onclick=closeTableDrawer;
 if($('tableActiveBtn'))$('tableActiveBtn').onclick=toggleTableHighlight;
 if($('tableOrderBtn'))$('tableOrderBtn').onclick=toggleTableRecentOrder;
 loadSavedAnyCombos();renderSavedCombos();renderPick();syncTableHeadButtons();load();
-if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=daygrid121326b',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
+if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=returns121326c',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
 </script>
-<script src="m1-concentration-v1.js?v=daygrid121326b"></script>
-<script src="m2-row-matrix-v1.js?v=daygrid121326b"></script>
-<script src="combo-table-lock-v1.js?v=daygrid121326b"></script>
-<script src="combo-search-v1.js?v=daygrid121326b"></script>
-<script src="combo-max-details-v1.js?v=daygrid121326b"></script>
+<script src="m1-concentration-v1.js?v=returns121326c"></script>
+<script src="m2-row-matrix-v1.js?v=returns121326c"></script>
+<script src="combo-table-lock-v1.js?v=returns121326c"></script>
+<script src="combo-search-v1.js?v=returns121326c"></script>
+<script src="combo-max-details-v1.js?v=returns121326c"></script>
 <script id="comboAutoUpdate">
 (()=>{
  const current=document.querySelector('meta[name="app-build"]')?.content||'';
