@@ -66,7 +66,7 @@ function markup(){
  const filter='<div class="m2-toolbar m2-filters"><span class="m2-caption">Чисел в строке</span>'+[0,1,2,3,4,'all'].map(n=>btn('filter',n==='all'?'ВСЕ':n===4?'4+':n,st.filter===n,'data-value="'+n+'"')).join('')+
  btn('rows','СТР',st.rowMode,'title="Выбор строк по заголовкам стр1–стр8" aria-label="Выбор строк"')+
  btn('check','✔',st.checkMode,'title="Ручные галочки: нажмите на любую клетку, повторно — убрать" aria-label="Режим ручных галочек"')+'</div>';
- const sliders='<div class="m2-sliders"><label>Пустые строки <input id="m2Empty" type="range" min="0" max="10" value="'+st.empty+'"><output>'+st.empty+'</output></label><label>Сократить частоту <input id="m2Reduce" type="range" min="0" max="20" value="'+st.reduce+'"><output>'+st.reduce+'</output></label><span class="m2-act-tools">'+btn('act','АКТ',st.unitsOnly&&st.act,st.unitsOnly?'title="АКТ: нажмите на цифру в матрице для подсветки всех её повторений"':'disabled title="Сначала включите 01"')+btn('units','01',st.unitsOnly,'title="Скрыть десятки / вернуть полные числа" aria-label="Показывать только единицы"')+'</span></div>';
+ const sliders='<div class="m2-sliders"><label>Пустые строки <input id="m2Empty" type="range" min="0" max="10" value="'+st.empty+'"><output>'+st.empty+'</output></label><label>Сократить частоту <input id="m2Reduce" type="range" min="0" max="20" value="'+st.reduce+'"><output>'+st.reduce+'</output></label><span class="m2-act-tools">'+btn('act','АКТ',st.unitsOnly&&st.act,st.unitsOnly?'title="Нажмите на цифру для подсветки повторений. При включённой СТР подсветка действует только в выбранных строках."':'disabled title="Сначала включите 01"')+btn('units','01',st.unitsOnly,'title="Скрыть десятки / вернуть полные числа" aria-label="Показывать только единицы"')+'</span></div>';
  const fmax=Math.max(1,...freq.slice(1));
  const headers=Array.from({length:8},(_,i)=>{
   const row=i+1;
@@ -86,13 +86,14 @@ function markup(){
    const trail=!winRow&&winIndex[k]>=0&&(st.reverse?i<winIndex[k]:i>winIndex[k]);
    const color=marks.has(d.draw+':'+k)?' marked':isLast?' latest':winRow?' past':trail?' trail':'';
    const filtered=st.filter!=='all'&&selectedOccupancy(occupied)?' occupancy':'';
+   const actEnabled=st.unitsOnly&&st.act&&(!st.rowMode||selectedRows.has(k));
    const list=numbers.filter(n=>show(n)&&(!st.unitsOnly||!hiddenDigits.has(n%10))&&(!st.mirror||!st.mirrorOnly||mirrors.has(n)));
    const cellsText=(st.sum?'<span class="m2-sum">'+list.reduce((a,b)=>a+b,0)+'</span>':(st.numbers||visibleRows.has(Number(d.draw))||orderedRows.has(Number(d.draw))?list.map(n=>{
     let classes=[];
     if(colOf(n)===win)classes.push('winner-number');
     if(mirrors.has(n))classes.push('mirror-number');
     if(fort.has(n))classes.push('fort-number');
-    const digit=Number(n)%10,actEnabled=st.unitsOnly&&st.act;
+    const digit=Number(n)%10;
     if(actEnabled&&actDigits.has(digit))classes.push('m2-act-match');
     const actAttrs=actEnabled&&!st.checkMode?' data-m2-act-digit="'+digit+'" role="button" tabindex="0" aria-pressed="'+actDigits.has(digit)+'"':'';
     return '<span class="m2-number '+classes.join(' ')+'"'+actAttrs+' title="'+(orderedRows.has(Number(d.draw))?'Выпал №'+(d.balls.indexOf(n)+1)+': ':'')+n+'">'+(orderedRows.has(Number(d.draw))?'<sup>'+(d.balls.indexOf(n)+1)+'</sup>':'')+displayNumber(n)+'</span>';
@@ -190,8 +191,14 @@ document.addEventListener('click',e=>{
  if(act==='select-row'&&st.rowMode){
   const row=Number(val);
   if(selectedRows.has(row))selectedRows.delete(row);else selectedRows.add(row);
-  applyRowSelection(root);
-  save();
+  if(st.act){
+   // Rebuild digit controls when their active ranges change.
+   persistRender();
+   root.querySelector('[data-m2="select-row"][data-value="'+row+'"]').focus({preventScroll:true});
+  }else{
+   applyRowSelection(root);
+   save();
+  }
   return;
  }
  if(act==='check')st.checkMode=!st.checkMode;
