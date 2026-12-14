@@ -3,7 +3,7 @@
 const ID='m2RowsPanel',KEY='combo-m2-rows-v1';
 const q=id=>document.getElementById(id);
 const settings=(()=>{try{return JSON.parse(sessionStorage.getItem(KEY)||'{}')||{}}catch{return {}}})();
-const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,mirrorOnly:false,unitsOnly:false,act:false,actDigits:[],checkMode:false,checks:[],rowMode:false,selectedRows:[]},settings);
+const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,winnerOnly:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,mirrorOnly:false,unitsOnly:false,act:false,actDigits:[],checkMode:false,checks:[],rowMode:false,selectedRows:[]},settings);
 const selectedRows=new Set(st.rowMode&&Array.isArray(st.selectedRows)?st.selectedRows.filter(n=>Number.isInteger(n)&&n>=1&&n<=8):[]);
 const marks=new Set(Array.isArray(st.marks)?st.marks:[]);
 const checks=new Set(Array.isArray(st.checks)?st.checks.filter(k=>typeof k==='string'&&/^\d+:[1-8]$/.test(k)):[]);
@@ -62,7 +62,8 @@ function markup(){
  '<select id="m2Depth" aria-label="Глубина">'+[20,50,100,200,500].map(n=>'<option value="'+n+'"'+(st.count===n?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
  btn('sum','СУМ',st.sum)+btn('mirror','🪞 Зеркало',st.mirror)+btn('mirror-only','З1',st.mirror&&st.mirrorOnly,'title="Зеркало 1: оставить только зеркальные числа" aria-label="Зеркало 1 — только зеркальные числа" '+(st.mirror?'':'disabled'))+btn('fort','ФОРТ',st.fort)+
  btn('refresh','⟳ Обновить')+btn('reverse','↑↓ Перевернуть')+digitButtons+btn('temp','🌡 Температура',st.temp)+btn('trg','🔺 TRG',st.trg)+
- btn('even','ЧЁТ',st.even==='even')+btn('odd','НЕЧЁТ',st.even==='odd')+'</div>';
+ btn('even','ЧЁТ',st.even==='even')+btn('odd','НЕЧЁТ',st.even==='odd')+
+ btn('winner-only','ЧСТ',st.winnerOnly,'title="Только числа выпавшего столба каждого тиража" aria-label="ЧСТ — числа выпавшего столба"')+'</div>';
  const filter='<div class="m2-toolbar m2-filters"><span class="m2-caption">Чисел в строке</span>'+[0,1,2,3,4,'all'].map(n=>btn('filter',n==='all'?'ВСЕ':n===4?'4+':n,st.filter===n,'data-value="'+n+'"')).join('')+
  btn('rows','СТР',st.rowMode,'title="Выбор строк по заголовкам стр1–стр8" aria-label="Выбор строк"')+
  btn('check','✔',st.checkMode,'title="Ручные галочки: нажмите на любую клетку, повторно — убрать" aria-label="Режим ручных галочек"')+'</div>';
@@ -78,6 +79,7 @@ function markup(){
  const th='<thead><tr><th>Тираж</th>'+headers+'<th>ст</th><th>Дата/время</th></tr></thead>';
  const body=draws.map((d,i)=>{
   const buckets=groups(d),win=winner(d),rw=rowWinner(d),mirrors=mirrorSet(d),fort=fortSet(d);
+  const inWinningColumn=n=>colOf(n)===win;
   const countCheck=buckets.slice(1).reduce((x,y)=>x+y.length,0);
   if(countCheck!==20)throw Error('M2 draw numbers distribution invalid '+d.draw);
   const cells=Array.from({length:8},(_,idx)=>{
@@ -87,10 +89,14 @@ function markup(){
    const color=marks.has(d.draw+':'+k)?' marked':isLast?' latest':winRow?' past':trail?' trail':'';
    const filtered=st.filter!=='all'&&selectedOccupancy(occupied)?' occupancy':'';
    const actEnabled=st.unitsOnly&&st.act&&(!st.rowMode||selectedRows.has(k));
-   const list=numbers.filter(n=>show(n)&&(!st.unitsOnly||!hiddenDigits.has(n%10))&&(!st.mirror||!st.mirrorOnly||mirrors.has(n)));
+   const list=numbers.filter(n=>
+    (!st.winnerOnly||inWinningColumn(n))&&show(n)&&
+    (!st.unitsOnly||!hiddenDigits.has(n%10))&&
+    (!st.mirror||!st.mirrorOnly||mirrors.has(n))
+   );
    const cellsText=(st.sum?'<span class="m2-sum">'+list.reduce((a,b)=>a+b,0)+'</span>':(st.numbers||visibleRows.has(Number(d.draw))||orderedRows.has(Number(d.draw))?list.map(n=>{
     let classes=[];
-    if(colOf(n)===win)classes.push('winner-number');
+    if(inWinningColumn(n))classes.push('winner-number');
     if(mirrors.has(n))classes.push('mirror-number');
     if(fort.has(n))classes.push('fort-number');
     const digit=Number(n)%10;
@@ -224,6 +230,7 @@ document.addEventListener('click',e=>{
  if(act==='trg')st.trg=!st.trg;
  if(act==='even')st.even=st.even==='even'?'all':'even';
  if(act==='odd')st.even=st.even==='odd'?'all':'odd';
+ if(act==='winner-only')st.winnerOnly=!st.winnerOnly;
  if(act==='filter'){
   const selected=val==='all'?'all':Number(val);
   st.filter=st.filter===selected&&selected!=='all'?'all':selected;
