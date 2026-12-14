@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061321">
-<meta name="app-build" content="t5archive121426a">
-<meta name="app-version" content="4.8.130">
-<link rel="manifest" href="manifest.webmanifest?v=t5archive121426a">
+<meta name="app-build" content="t5supabase121426b">
+<meta name="app-version" content="4.8.131">
+<link rel="manifest" href="manifest.webmanifest?v=t5supabase121426b">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="xray-v1.css?v=t5archive121426a">
+<link rel="stylesheet" href="xray-v1.css?v=t5supabase121426b">
 <title>COMBO KENO</title>
 <style>
 :root{--bg:#04111e;--p:#0c2135;--p2:#102a43;--line:#274863;--text:#f3f8fc;--muted:#9eb0c1;--green:#6fd33f;--green2:#2e8f2b;--gold:#ffbd23;--red:#ff453a;--blue:#35a9ff}
@@ -420,14 +420,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <button class="nav" data-sec="history"><b>◷</b>История</button>
 </div><div class="footrow2">
 <button id="tableDrawerBtn" class="nav" type="button"><b>📊</b>Таблица</button>
-<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=t5archive121426a'"><b>🔁</b>Интервалы</button>
+<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=t5supabase121426b'"><b>🔁</b>Интервалы</button>
 <div class="navSpacer"></div><div class="navSpacer"></div>
 </div></div></nav>
 
-<script src="xray-engine-v1.js?v=t5archive121426a"></script>
-<script src="xray-ui-v1.js?v=t5archive121426a"></script>
-<script src="xray-archive-tools-v1.js?v=t5archive121426a"></script>
-<script src="xray-analog-columns-v1.js?v=t5archive121426a"></script>
+<script src="xray-engine-v1.js?v=t5supabase121426b"></script>
+<script src="xray-ui-v1.js?v=t5supabase121426b"></script>
+<script src="xray-archive-tools-v1.js?v=t5supabase121426b"></script>
+<script src="xray-analog-columns-v1.js?v=t5supabase121426b"></script>
 <script>
 'use strict';
 
@@ -1040,50 +1040,48 @@ function bindReturnPanel(box){
 let tableDayStep=1;
 const tableDayMinimum=8;
 
-// T5: immutable live snapshots; results are derived from actual draws.
-const T5_ARCHIVE_KEY='combo.t5.archive.v1';
-let t5ArchiveRecords=[],t5ArchiveError='',t5ArchiveDirty=false,t5ArchiveOpen=false,t5ArchivePage=30;
+
+ // T5: server-owned archive in Supabase. No device storage.
+const T5_ARCHIVE_URL='https://oviqrkdkahammpuyreil.supabase.co/rest/v1/t5_archive';
+const T5_ARCHIVE_PUBLISHABLE='sb_publishable_1m9JJLimTkluI2uS0r5VXA_EF3trjvU';
+let t5ArchiveRecords=[],t5ArchiveError='',t5ArchiveOpen=false,t5ArchivePage=30,t5ArchiveTotal=0,t5ArchiveBusy=null,t5ArchiveLoaded=false;
 const t5ArchiveExpanded=new Set(),t5ArchiveLimits=new Map();
-function t5ArchiveRead(){
- try{
-  const a=JSON.parse(localStorage.getItem(T5_ARCHIVE_KEY)||'[]');
-  if(!Array.isArray(a))throw Error('Неверный формат архива');
-  const merged=new Map(t5ArchiveRecords.map(x=>[x.key,x]));
-  for(const x of a){
-   if(!x||!Number.isInteger(x.origin)||![1,2].includes(x.step)||x.target!==x.origin+x.step||!Array.isArray(x.nums)||x.nums.length!==6||new Set(x.nums).size!==6||!x.nums.every(n=>Number.isInteger(n)&&n>=1&&n<=80))continue;
-   const key=x.origin+':'+x.step;
-   merged.set(key,{key,origin:x.origin,step:x.step,target:x.target,nums:x.nums.slice(),date:String(x.date||'').replace(/[^0-9.\/-]/g,''),time:String(x.time||'').replace(/[^0-9:]/g,'')});
+function t5ArchiveVisible(){
+ const drawer=$('tableDrawer');
+ return !!(t5ArchiveOpen&&tableLayoutMode===5&&drawer&&!drawer.classList.contains('hidden'));
+}
+function t5ArchiveMap(x){
+ const origin=Number(x.origin),step=Number(x.step),target=Number(x.target),nums=Array.isArray(x.nums)?x.nums.map(Number):[];
+ if(!Number.isSafeInteger(origin)||![1,2].includes(step)||target!==origin+step||nums.length!==6||new Set(nums).size!==6||!nums.every(n=>Number.isInteger(n)&&n>=1&&n<=80))throw Error('Invalid T5 archive row');
+ return {key:origin+':'+step,origin,step,target,nums,date:String(x.draw_date||'').replace(/[^0-9.\/-]/g,''),time:String(x.draw_time||'').replace(/[^0-9:]/g,'')};
+}
+function refreshT5Archive(){
+ if(t5ArchiveBusy)return t5ArchiveBusy;
+ const wanted=t5ArchivePage;
+ t5ArchiveBusy=(async()=>{
+  let total=null;
+  const records=[];
+  for(let offset=0;offset<wanted;){
+   const limit=Math.min(1000,wanted-offset);
+   const url=T5_ARCHIVE_URL+'?select=origin,step,target,nums,draw_date,draw_time&order=origin.desc,step.asc&limit='+limit+'&offset='+offset;
+   const response=await fetch(url,{headers:{apikey:T5_ARCHIVE_PUBLISHABLE,Prefer:'count=exact'},cache:'no-store',signal:AbortSignal.timeout(20000)});
+   if(!response.ok)throw Error('Supabase HTTP '+response.status);
+   const rows=await response.json();if(!Array.isArray(rows))throw Error('Invalid T5 archive response');
+   const count=response.headers.get('content-range')?.split('/').at(-1);
+   if(count&&/^\d+$/.test(count))total=Number(count);
+   records.push(...rows.map(t5ArchiveMap));
+   offset+=rows.length;
+   if(rows.length<limit||(total!==null&&offset>=total))break;
   }
-  t5ArchiveRecords=[...merged.values()];
-  t5ArchiveError='';
- }catch(e){t5ArchiveError='Не удалось прочитать локальный архив. Сохранение не выполняется.';console.warn('T5 archive read',e);return false}
- return true;
+  t5ArchiveRecords=[...new Map(records.map(x=>[x.key,x])).values()];
+  t5ArchiveTotal=total??(records.length>=wanted?records.length+1:records.length);
+  t5ArchiveLoaded=true;t5ArchiveError='';
+ })().catch(e=>{t5ArchiveError='Supabase недоступен. Архив не изменён. Повторяем подключение.';console.warn('T5 archive',e)})
+ .finally(()=>{t5ArchiveBusy=null;if(t5ArchiveVisible())renderTableDrawer();if(t5ArchiveVisible()&&wanted<t5ArchivePage)refreshT5Archive()});
+ return t5ArchiveBusy;
 }
-function captureT5Archive(draws){
- const last=draws.at(-1);if(!last)return;
- if(!t5ArchiveRead())return;
- const origin=Number(last.draw);
- if(!Number.isInteger(origin))return;
- let start=draws.length-1;
- while(start>0&&draws[start-1].date===last.date&&Number(draws[start-1].draw)+1===Number(draws[start].draw))start--;
- const day=draws.slice(start);
- if(day.length<tableDayMinimum)return;
- const slot=COMBO_DRAW_TIMES.indexOf(String(last.time).trim().padStart(5,'0'));
- const existing=new Set(t5ArchiveRecords.map(x=>x.key));
- let changed=false;
- for(const step of [1,2]){
-  const key=origin+':'+step;
-  if(existing.has(key)||(slot>=0&&slot+step>=COMBO_DRAW_TIMES.length))continue;
-  const ranked=rankDayNumbers(day,day.length-1,step);
-  if(!ranked)continue;
-  t5ArchiveRecords.push({key,origin,step,target:origin+step,nums:ranked.slice(0,6),date:String(last.date).replace(/[^0-9.\/-]/g,''),time:String(last.time).trim().replace(/[^0-9:]/g,'')});
-  changed=true;
- }
- if(changed||t5ArchiveDirty){
-  try{localStorage.setItem(T5_ARCHIVE_KEY,JSON.stringify(t5ArchiveRecords));t5ArchiveDirty=false;t5ArchiveError=''}
-  catch(e){t5ArchiveDirty=true;t5ArchiveError='Архив не записан на устройство: проверьте свободное место и доступ к хранилищу.';console.warn('T5 archive save',e)}
- }
-}
+function captureT5Archive(){if(t5ArchiveVisible())refreshT5Archive()}
+window.setInterval(()=>{if(!document.hidden&&t5ArchiveVisible())refreshT5Archive()},30000);
 function t5ArchiveLowerBound(draws,n){
  let l=0,r=draws.length;
  while(l<r){const m=(l+r)>>>1;if(Number(draws[m].draw)<n)l=m+1;else r=m}
@@ -1126,11 +1124,11 @@ function t5ArchivePanel(draws){
   const opened=t5ArchiveExpanded.has(x.key);
   return `<details class="t5aEntry" data-t5a-key="${x.key}" ${opened?'open':''}><summary><span>+${x.step} · №${x.target}</span><small>${x.date} ${x.time} · ${hits===null?'ожидается / нет факта':`${hits}/6 · ${money(prizeForHits(6,hits))}`}</small></summary><div class="t5aBody">${opened?t5ArchiveRecordBody(x,draws):''}</div></details>`;
  }).join('');
- return `<section id="t5ArchivePanel" class="t5Archive"><h3>АРХИВ Т5 · ${records.length}</h3><p>Шестёрки +1 и +2 фиксируются при получении нового тиража приложением. Состав не меняется. Результаты считаются с целевого тиража. Сохранение на этом устройстве; пропущенные при закрытом приложении прогнозы не восстанавливаются.</p><p>Выплаты условные, без подтверждения покупки билета.</p>${t5ArchiveError?`<p class="t5aError">${t5ArchiveError}</p>`:''}${t5ArchiveTariff()}${items||'<p>Пока нет сохранённых шестёрок.</p>'}${records.length>t5ArchivePage?`<button type="button" id="t5ArchiveMore">Ещё 30 · ${t5ArchivePage} из ${records.length}</button>`:''}</section>`;
+ return `<section id="t5ArchivePanel" class="t5Archive"><h3>АРХИВ Т5 · ${t5ArchiveLoaded?t5ArchiveTotal:'…'}</h3><p>☁ Supabase · ${t5ArchiveBusy?'загрузка…':t5ArchiveLoaded?'общая база':'подключение…'}${records.length?' · последний исходный №'+records[0].origin:''}</p><p>Шестёрки +1 и +2 сохраняются сервером из официальной базы тиражей, даже при закрытом приложении. Состав зафиксирован; результаты считаются с целевого тиража. Сервер проверяет обновления каждые 3 минуты.</p><p>Выплаты условные, без подтверждения покупки билета.</p>${t5ArchiveError?`<p class="t5aError">${t5ArchiveError}</p>`:''}${t5ArchiveTariff()}${items||(t5ArchiveLoaded?'<p>Пока нет сохранённых шестёрок.</p>':'<p>Загрузка архива из Supabase…</p>')}${t5ArchiveTotal>records.length?`<button type="button" id="t5ArchiveMore" ${t5ArchiveBusy?'disabled':''}>Ещё 30 · ${records.length} из ${t5ArchiveTotal}</button>`:''}</section>`;
 }
 function bindT5Archive(box){
  const btn=box.querySelector('#showT5Archive');
- if(btn)btn.onclick=()=>{t5ArchiveOpen=!t5ArchiveOpen;renderTableDrawer()};
+ if(btn)btn.onclick=()=>{t5ArchiveOpen=!t5ArchiveOpen;if(t5ArchiveOpen)refreshT5Archive();renderTableDrawer()};
  const panel=box.querySelector('#t5ArchivePanel');if(!panel)return;
  panel.querySelectorAll('details[data-t5a-key]').forEach(el=>{
   const key=el.dataset.t5aKey;
@@ -1147,7 +1145,7 @@ function bindT5Archive(box){
   t5ArchiveLimits.set(key,(t5ArchiveLimits.get(key)||50)+50);
   b.closest('.t5aBody').innerHTML=t5ArchiveRecordBody(x,DRAWS);
  });
- const more=panel.querySelector('#t5ArchiveMore');if(more)more.onclick=()=>{t5ArchivePage+=30;renderTableDrawer()};
+ const more=panel.querySelector('#t5ArchiveMore');if(more)more.onclick=()=>{t5ArchivePage+=30;refreshT5Archive();renderTableDrawer()};
 }
 
 
@@ -1534,7 +1532,7 @@ function renderPick(){$('pickgrid').innerHTML=Array.from({length:80},(_,i)=>i+1)
 function hitCell(h,selectedCount){const prize=prizeForHits(selectedCount,h);if(prize){return `<div class="hitbox"><div class="hits fire"><span class="flame">🔥</span><span>${h}</span></div><div class="prize">Сумма<br>${money(prize)}</div></div>`}const cl=h===0?'z':h>=2?'h':'o';return `<div class="hitbox"><div class="hits ${cl}">${h}</div></div>`}
 function historyBalls(d){return historyOrder==='asc'?[...d.balls].sort((a,b)=>a-b):d.balls}
 function histRow(d,nums){const balls=historyBalls(d);const transitions=historyTransitions&&window.ComboHistoryTransitions?window.ComboHistoryTransitions(d):new Set();return `<div class="hrow"><div class="hcell"><div class="hdraw">${d.draw}</div><div class="hsub">Столб ${drawColumn(d)??'—'}</div><div class="hdate">${d.date} ${d.time}</div></div><div class="hcell">${hitCell(hitsFor(nums,d),nums.length)}</div><div class="hcell drawnums">${balls.map(n=>`<span class="dn ${nums.includes(n)?'hit':''} ${historyMarks.has(n)?'mark':''} ${transitions.has(Number(n))?'transition':''}" data-hn="${n}" role="button" tabindex="0" aria-pressed="${historyMarks.has(n)?'true':'false'}">${fmt(n)}</span>`).join('')}</div></div>`}
-function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=t5archive121426a">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
+function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=t5supabase121426b">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
 function bindHistoryOrder(){const transitions=$('historyTransitionsBtn');if(transitions)transitions.onclick=()=>{historyTransitions=!historyTransitions;renderHistory()};document.querySelectorAll('#historyBox [data-history-order]').forEach(b=>b.onclick=()=>{historyOrder=b.dataset.historyOrder;renderHistory()})}
 function markBarHTML(){const a=[...historyMarks].sort((x,y)=>x-y);return `<div class="markHelp">Нажмите на любое число в тираже — это же число подсветится во всех показанных тиражах. Можно отметить несколько.</div>${a.length?`<div class="markBar"><span class="muted">Подсвечено:</span>${a.map(n=>`<span class="markChip">${fmt(n)}</span>`).join('')}<button id="markClear" class="markClear" type="button">Снять всё</button></div>`:''}`}
 function toggleHistoryMark(n){n=Number(n);if(!Number.isInteger(n)||n<1||n>80)return;if(historyMarks.has(n)){historyMarks.delete(n);selected=selected.filter(x=>x!==n);}else{if(!selected.includes(n) && selected.length>=10){alert('Максимум 10 чисел в комбинации');return}historyMarks.add(n);if(!selected.includes(n))selected=[...selected,n];}renderPick();renderHistory();}
@@ -1752,13 +1750,13 @@ if($('closeTableDrawer'))$('closeTableDrawer').onclick=closeTableDrawer;
 if($('tableActiveBtn'))$('tableActiveBtn').onclick=toggleTableHighlight;
 if($('tableOrderBtn'))$('tableOrderBtn').onclick=toggleTableRecentOrder;
 loadSavedAnyCombos();renderSavedCombos();renderPick();syncTableHeadButtons();load();
-if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=t5archive121426a',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
+if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=t5supabase121426b',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
 </script>
-<script src="m1-concentration-v1.js?v=t5archive121426a"></script>
-<script src="m2-row-matrix-v1.js?v=t5archive121426a"></script>
-<script src="combo-table-lock-v1.js?v=t5archive121426a"></script>
-<script src="combo-search-v1.js?v=t5archive121426a"></script>
-<script src="combo-max-details-v1.js?v=t5archive121426a"></script>
+<script src="m1-concentration-v1.js?v=t5supabase121426b"></script>
+<script src="m2-row-matrix-v1.js?v=t5supabase121426b"></script>
+<script src="combo-table-lock-v1.js?v=t5supabase121426b"></script>
+<script src="combo-search-v1.js?v=t5supabase121426b"></script>
+<script src="combo-max-details-v1.js?v=t5supabase121426b"></script>
 <script id="comboAutoUpdate">
 (()=>{
  const current=document.querySelector('meta[name="app-build"]')?.content||'';
