@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061321">
-<meta name="app-build" content="combocount121426d">
-<meta name="app-version" content="4.8.129">
-<link rel="manifest" href="manifest.webmanifest?v=combocount121426d">
+<meta name="app-build" content="t5archive121426a">
+<meta name="app-version" content="4.8.130">
+<link rel="manifest" href="manifest.webmanifest?v=t5archive121426a">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="xray-v1.css?v=combocount121426d">
+<link rel="stylesheet" href="xray-v1.css?v=t5archive121426a">
 <title>COMBO KENO</title>
 <style>
 :root{--bg:#04111e;--p:#0c2135;--p2:#102a43;--line:#274863;--text:#f3f8fc;--muted:#9eb0c1;--green:#6fd33f;--green2:#2e8f2b;--gold:#ffbd23;--red:#ff453a;--blue:#35a9ff}
@@ -173,6 +173,22 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .dayHistory summary{cursor:pointer;color:#a6eaff;font-weight:750;padding:8px 0}
 .dayHistory p{line-height:1.45;margin:4px 0 8px}
 .dayRows{max-height:270px;overflow:auto}
+
+#showT5Archive{min-width:42px;padding:4px 8px;white-space:nowrap;font-size:13px;border-radius:9px}
+#showT5Archive[aria-pressed="true"]{background:#176641;border-color:#76df9b}
+.t5Archive{margin:8px 0;padding:9px;background:#0b2237;border:1px solid #395c78;border-radius:12px;font-size:12px;color:#d9e8f4}
+.t5Archive h3{margin:0 0 6px;font-size:15px}.t5Archive p{margin:5px 0;line-height:1.35}
+.t5aEntry,.t5aTariff{margin:6px 0;border:1px solid #315572;border-radius:8px;padding:6px;background:#102e47}
+.t5aEntry summary,.t5aTariff summary{cursor:pointer;color:#a6eaff;font-weight:700;padding:4px 0}
+.t5aEntry summary small{display:block;color:#b9cede;font-weight:500;margin:3px 0 0 12px}
+.t5aBody{display:grid;gap:6px;padding:6px 0}.t5aNums{display:flex;gap:4px;flex-wrap:wrap}
+.t5aNums b{background:#194b69;border:1px solid #78e4ff;padding:5px;border-radius:6px;min-width:26px;text-align:center}
+.t5aCounts,.t5aMoney{display:flex;flex-wrap:wrap;gap:4px 10px}.t5aMoney span{flex:1;min-width:85px}.t5aMoney b{display:block;color:#8ce5ff}
+.t5aScroll{overflow:auto;max-width:100%}.t5aResults{max-height:300px}
+.t5aScroll table{border-collapse:collapse;width:100%;font-size:11px;text-align:center}
+.t5aScroll th,.t5aScroll td{padding:5px 2px;border:1px solid #315572;white-space:nowrap}
+.t5aScroll .dayHit{padding:1px 2px}.t5aError{color:#ffd27a}
+
 .dayResult{display:grid;grid-template-columns:2.9fr repeat(6,1fr) 1.4fr;gap:3px;align-items:center;text-align:center;padding:4px 0;border-top:1px solid #294962;font-variant-numeric:tabular-nums}
 .dayResult span{padding:4px 0}
 .dayHit{background:#17764d;border-radius:5px;color:white;font-weight:800}
@@ -404,14 +420,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <button class="nav" data-sec="history"><b>◷</b>История</button>
 </div><div class="footrow2">
 <button id="tableDrawerBtn" class="nav" type="button"><b>📊</b>Таблица</button>
-<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=combocount121426d'"><b>🔁</b>Интервалы</button>
+<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=t5archive121426a'"><b>🔁</b>Интервалы</button>
 <div class="navSpacer"></div><div class="navSpacer"></div>
 </div></div></nav>
 
-<script src="xray-engine-v1.js?v=combocount121426d"></script>
-<script src="xray-ui-v1.js?v=combocount121426d"></script>
-<script src="xray-archive-tools-v1.js?v=combocount121426d"></script>
-<script src="xray-analog-columns-v1.js?v=combocount121426d"></script>
+<script src="xray-engine-v1.js?v=t5archive121426a"></script>
+<script src="xray-ui-v1.js?v=t5archive121426a"></script>
+<script src="xray-archive-tools-v1.js?v=t5archive121426a"></script>
+<script src="xray-analog-columns-v1.js?v=t5archive121426a"></script>
 <script>
 'use strict';
 
@@ -1024,6 +1040,117 @@ function bindReturnPanel(box){
 let tableDayStep=1;
 const tableDayMinimum=8;
 
+// T5: immutable live snapshots; results are derived from actual draws.
+const T5_ARCHIVE_KEY='combo.t5.archive.v1';
+let t5ArchiveRecords=[],t5ArchiveError='',t5ArchiveDirty=false,t5ArchiveOpen=false,t5ArchivePage=30;
+const t5ArchiveExpanded=new Set(),t5ArchiveLimits=new Map();
+function t5ArchiveRead(){
+ try{
+  const a=JSON.parse(localStorage.getItem(T5_ARCHIVE_KEY)||'[]');
+  if(!Array.isArray(a))throw Error('Неверный формат архива');
+  const merged=new Map(t5ArchiveRecords.map(x=>[x.key,x]));
+  for(const x of a){
+   if(!x||!Number.isInteger(x.origin)||![1,2].includes(x.step)||x.target!==x.origin+x.step||!Array.isArray(x.nums)||x.nums.length!==6||new Set(x.nums).size!==6||!x.nums.every(n=>Number.isInteger(n)&&n>=1&&n<=80))continue;
+   const key=x.origin+':'+x.step;
+   merged.set(key,{key,origin:x.origin,step:x.step,target:x.target,nums:x.nums.slice(),date:String(x.date||'').replace(/[^0-9.\/-]/g,''),time:String(x.time||'').replace(/[^0-9:]/g,'')});
+  }
+  t5ArchiveRecords=[...merged.values()];
+  t5ArchiveError='';
+ }catch(e){t5ArchiveError='Не удалось прочитать локальный архив. Сохранение не выполняется.';console.warn('T5 archive read',e);return false}
+ return true;
+}
+function captureT5Archive(draws){
+ const last=draws.at(-1);if(!last)return;
+ if(!t5ArchiveRead())return;
+ const origin=Number(last.draw);
+ if(!Number.isInteger(origin))return;
+ let start=draws.length-1;
+ while(start>0&&draws[start-1].date===last.date&&Number(draws[start-1].draw)+1===Number(draws[start].draw))start--;
+ const day=draws.slice(start);
+ if(day.length<tableDayMinimum)return;
+ const slot=COMBO_DRAW_TIMES.indexOf(String(last.time).trim().padStart(5,'0'));
+ const existing=new Set(t5ArchiveRecords.map(x=>x.key));
+ let changed=false;
+ for(const step of [1,2]){
+  const key=origin+':'+step;
+  if(existing.has(key)||(slot>=0&&slot+step>=COMBO_DRAW_TIMES.length))continue;
+  const ranked=rankDayNumbers(day,day.length-1,step);
+  if(!ranked)continue;
+  t5ArchiveRecords.push({key,origin,step,target:origin+step,nums:ranked.slice(0,6),date:String(last.date).replace(/[^0-9.\/-]/g,''),time:String(last.time).trim().replace(/[^0-9:]/g,'')});
+  changed=true;
+ }
+ if(changed||t5ArchiveDirty){
+  try{localStorage.setItem(T5_ARCHIVE_KEY,JSON.stringify(t5ArchiveRecords));t5ArchiveDirty=false;t5ArchiveError=''}
+  catch(e){t5ArchiveDirty=true;t5ArchiveError='Архив не записан на устройство: проверьте свободное место и доступ к хранилищу.';console.warn('T5 archive save',e)}
+ }
+}
+function t5ArchiveLowerBound(draws,n){
+ let l=0,r=draws.length;
+ while(l<r){const m=(l+r)>>>1;if(Number(draws[m].draw)<n)l=m+1;else r=m}
+ return l;
+}
+function t5ArchiveTariff(){
+ return `<details class="t5aTariff"><summary>Таблица выплат · 6 чисел</summary><div class="t5aScroll"><table><thead><tr><th>Попало</th>${Array.from({length:7},(_,h)=>`<th>${h}</th>`).join('')}</tr></thead><tbody><tr><th>Выплата, ₽</th>${Array.from({length:7},(_,h)=>`<td>${money(prizeForHits(6,h))}</td>`).join('')}</tr></tbody></table></div><p>Расчёт по действующей таблице приложения. Цена условной ставки — ${money(TICKET_PRICE)}.</p></details>`;
+}
+function t5ArchiveRecordBody(x,draws){
+ const start=t5ArchiveLowerBound(draws,x.target);
+ const facts=draws.slice(start);
+ const counts=Array(7).fill(0);
+ let gross=0;
+ const results=facts.map(d=>{
+  const balls=new Set(d.balls.map(Number));
+  const hits=x.nums.filter(n=>balls.has(n));
+  const pay=prizeForHits(6,hits.length);
+  counts[hits.length]++;gross+=pay;
+  return {d,hits,pay};
+ });
+ const target=results[0]?.d.draw==x.target?results[0]:null;
+ const max=results.length?Math.max(...counts.map((n,i)=>n?i:0)):0;
+ const limit=t5ArchiveLimits.get(x.key)||50;
+ const rows=results.slice(-limit).reverse().map(({d,hits,pay})=>`<tr><td>№${Number(d.draw)}<br><small>${String(d.date).replace(/[^0-9.\/-]/g,'')} ${String(d.time).replace(/[^0-9:]/g,'')}</small></td><td>${x.nums.map(n=>`<span class="${hits.includes(n)?'dayHit':''}">${fmt(n)}</span>`).join(' ')}</td><td>${hits.length}/6</td><td>${money(pay)}</td></tr>`).join('');
+ const latest=Number(draws.at(-1)?.draw||0);
+ const targetLabel=target?`${target.hits.length}/6 · ${money(target.pay)}`:latest>=x.target?'Нет факта в базе':'Ожидается';
+ return `<div class="t5aNums">${x.nums.map(n=>`<b>${fmt(n)}</b>`).join('')}</div>
+ <div>Исходный №${x.origin} · ${x.date} ${x.time}</div>
+ <div>Целевой №${x.target}: <strong>${targetLabel}</strong></div>
+ <div>Проверено: ${results.length} тир. · Максимум ${max}/6 · Полных: ${counts[6]}</div>
+ <div class="t5aCounts">${counts.map((n,i)=>`<span>${i}/6: <b>${n}</b></span>`).join('')}</div>
+ <div class="t5aMoney"><span>Расчётные выплаты <b>${money(gross)}</b></span><span>Условные затраты <b>${money(results.length*TICKET_PRICE)}</b></span><span>Условный итог <b>${signedMoney(gross-results.length*TICKET_PRICE)}</b></span></div>
+ ${results.length?`<div class="t5aScroll t5aResults"><table><thead><tr><th>Тираж</th><th>Комбинация</th><th>Поп.</th><th>Выплата</th></tr></thead><tbody>${rows}</tbody></table></div>${results.length>limit?`<button type="button" data-t5a-more="${x.key}">Ещё 50 · ${Math.min(limit,results.length)} из ${results.length}</button>`:''}`:'<p>Проверка начнётся с целевого тиража.</p>'}`;
+}
+function t5ArchivePanel(draws){
+ const records=t5ArchiveRecords.slice().sort((a,b)=>b.origin-a.origin||a.step-b.step);
+ const items=records.slice(0,t5ArchivePage).map(x=>{
+  const idx=t5ArchiveLowerBound(draws,x.target),fact=draws[idx];
+  const hits=fact&&Number(fact.draw)===x.target?x.nums.filter(n=>fact.balls.map(Number).includes(n)).length:null;
+  const opened=t5ArchiveExpanded.has(x.key);
+  return `<details class="t5aEntry" data-t5a-key="${x.key}" ${opened?'open':''}><summary><span>+${x.step} · №${x.target}</span><small>${x.date} ${x.time} · ${hits===null?'ожидается / нет факта':`${hits}/6 · ${money(prizeForHits(6,hits))}`}</small></summary><div class="t5aBody">${opened?t5ArchiveRecordBody(x,draws):''}</div></details>`;
+ }).join('');
+ return `<section id="t5ArchivePanel" class="t5Archive"><h3>АРХИВ Т5 · ${records.length}</h3><p>Шестёрки +1 и +2 фиксируются при получении нового тиража приложением. Состав не меняется. Результаты считаются с целевого тиража. Сохранение на этом устройстве; пропущенные при закрытом приложении прогнозы не восстанавливаются.</p><p>Выплаты условные, без подтверждения покупки билета.</p>${t5ArchiveError?`<p class="t5aError">${t5ArchiveError}</p>`:''}${t5ArchiveTariff()}${items||'<p>Пока нет сохранённых шестёрок.</p>'}${records.length>t5ArchivePage?`<button type="button" id="t5ArchiveMore">Ещё 30 · ${t5ArchivePage} из ${records.length}</button>`:''}</section>`;
+}
+function bindT5Archive(box){
+ const btn=box.querySelector('#showT5Archive');
+ if(btn)btn.onclick=()=>{t5ArchiveOpen=!t5ArchiveOpen;renderTableDrawer()};
+ const panel=box.querySelector('#t5ArchivePanel');if(!panel)return;
+ panel.querySelectorAll('details[data-t5a-key]').forEach(el=>{
+  const key=el.dataset.t5aKey;
+  el.querySelector('summary').onclick=e=>{
+   e.preventDefault();
+   const x=t5ArchiveRecords.find(y=>y.key===key);if(!x)return;
+   if(el.open){el.open=false;t5ArchiveExpanded.delete(key);el.querySelector('.t5aBody').innerHTML=''}
+   else{t5ArchiveExpanded.add(key);el.querySelector('.t5aBody').innerHTML=t5ArchiveRecordBody(x,DRAWS);el.open=true}
+  };
+ });
+ panel.addEventListener('click',e=>{
+  const b=e.target.closest('[data-t5a-more]');if(!b)return;
+  const key=b.dataset.t5aMore,x=t5ArchiveRecords.find(y=>y.key===key);if(!x)return;
+  t5ArchiveLimits.set(key,(t5ArchiveLimits.get(key)||50)+50);
+  b.closest('.t5aBody').innerHTML=t5ArchiveRecordBody(x,DRAWS);
+ });
+ const more=panel.querySelector('#t5ArchiveMore');if(more)more.onclick=()=>{t5ArchivePage+=30;renderTableDrawer()};
+}
+
+
 function rankDayNumbers(day, end, step){
  const current=new Set(day[end].balls.map(Number));
  const scores=new Int32Array(81);
@@ -1358,6 +1485,8 @@ function renderTableDrawer(live=false){const preservedScroll=captureTableScroll(
 const showReturnPanel=tableLayoutMode===5 && returnView.open;
 const daily=tableLayoutMode===5 && !showReturnPanel ? tableDayView(DRAWS,tableDayStep) : null;
 const returnToggle=tableLayoutMode===5 ? `<button id="showReturns" type="button" aria-pressed="${returnView.open}">Остаток</button>` : '';
+const archiveToggle=tableLayoutMode===5 ? `<button id="showT5Archive" type="button" title="Архив шестёрок +1 и +2" aria-pressed="${t5ArchiveOpen}">АРХ</button>` : '';
+const archiveSection=tableLayoutMode===5&&t5ArchiveOpen?t5ArchivePanel(DRAWS):'';
 const returnSection=showReturnPanel ? `<section class="returnPanel">${returnPanel(DRAWS)}</section>` : '';
 const renderNumber=(n,index)=>{const meta=numberMap.get(n);let cls='';if(meta){if(meta.manualColor) cls=meta.manualColor;else if(meta.colors.length>1) cls='overlap';else if(meta.colors.length===1) cls=meta.colors[0];else if(meta.manual) cls='manual';}
  if(daily){
@@ -1373,9 +1502,9 @@ box.innerHTML=`<div class="tableTopStats">
  <span>Отмечено <b>${nums.length}</b></span>
  <span>Сумма <b>${tableSum(nums)}</b></span>
  <button type="button" id="tableUnitsOnly" aria-pressed="${tableUnitsOnly}" aria-label="01 — показывать только единицы в таблице" title="Показывать только единицы">01</button>
- ${returnToggle}
-</div>`+returnSection+legend+(daily?.header||'')+`<div class="tableGrid" data-layout="${tableLayoutMode}" style="--table-grid-columns:${tableLayoutConfig().columns}">${grid}</div>`+(daily?.history||'')+pairControls+`<div class="tableActions"><button id="tableRandomInfo" class="ghost" type="button">Тиры: ${tableRecentWindow||'5 / 10 / 20'}</button><button id="tableClearAll" type="button">Очистить</button></div>`+`<div class="muted" style="margin-top:8px">${tableLayoutMode>0&&!TABLE_LAYOUTS[tableLayoutMode]?`Т${tableLayoutMode}: схема пока не задана. До добавления новой схемы показана исходная таблица. `:''}Таблица сделана в формате ${tableLayoutConfig().description}. Список тиров свёрнут. Нажмите 5, 10 или 20 либо введите количество — откроются последние тиражи. ЧЁТ / НЕЧЁТ скрывают остальные числа; повторное нажатие показывает все. Нажатие на тираж вставляет его числа в таблицу, повторное нажатие удаляет.</div>`+`<div class="recentModes" style="grid-template-columns:repeat(2,minmax(0,1fr))"><input id="tableCustomWindow" type="number" inputmode="numeric" min="1" step="1" value="${tableRecentWindow||''}" aria-label="Количество тиражей" placeholder="Сколько тиров" style="width:100%;min-width:0;background:#132f49;color:white;border:1px solid #416783;border-radius:10px;padding:10px"/><button type="button" id="tableCustomApply">Показать</button><button type="button" id="tableEvenFilter" aria-pressed="${tableParityFilter==='even'}" class="${tableParityFilter==='even'?'active':''}">ЧЁТ</button><button type="button" id="tableOddFilter" aria-pressed="${tableParityFilter==='odd'}" class="${tableParityFilter==='odd'?'active':''}">НЕЧЁТ</button><button type="button" id="tableReverseDigits" aria-pressed="${tableReverseDigits}" class="${tableReverseDigits?'active':''}" title="Перевернуть цифры только в тиражах">🔁</button><button type="button" id="tableMirrorPairs" aria-pressed="${tableMirrorPairs}" class="${tableMirrorPairs?'active':''}" title="Подсветить зеркальные пары в тиражах">🪞</button></div>`+`<div class="recentModes"><button type="button" class="${tableRecentWindow===5?'active':''}" data-twindow="5">5 тир</button><button type="button" class="${tableRecentWindow===10?'active':''}" data-twindow="10">10 тир</button><button type="button" class="${tableRecentWindow===20?'active':''}" data-twindow="20">20 тир</button></div>`+recentHtml+`<div class="tableOverlap"><b>Совпали — </b>${overlaps.length?overlaps.map(fmt).join(' '):'нет совпадений'}</div>`;
-if(tableLayoutMode===5)bindReturnPanel(box);
+ ${returnToggle}${archiveToggle}
+</div>`+archiveSection+returnSection+legend+(daily?.header||'')+`<div class="tableGrid" data-layout="${tableLayoutMode}" style="--table-grid-columns:${tableLayoutConfig().columns}">${grid}</div>`+(daily?.history||'')+pairControls+`<div class="tableActions"><button id="tableRandomInfo" class="ghost" type="button">Тиры: ${tableRecentWindow||'5 / 10 / 20'}</button><button id="tableClearAll" type="button">Очистить</button></div>`+`<div class="muted" style="margin-top:8px">${tableLayoutMode>0&&!TABLE_LAYOUTS[tableLayoutMode]?`Т${tableLayoutMode}: схема пока не задана. До добавления новой схемы показана исходная таблица. `:''}Таблица сделана в формате ${tableLayoutConfig().description}. Список тиров свёрнут. Нажмите 5, 10 или 20 либо введите количество — откроются последние тиражи. ЧЁТ / НЕЧЁТ скрывают остальные числа; повторное нажатие показывает все. Нажатие на тираж вставляет его числа в таблицу, повторное нажатие удаляет.</div>`+`<div class="recentModes" style="grid-template-columns:repeat(2,minmax(0,1fr))"><input id="tableCustomWindow" type="number" inputmode="numeric" min="1" step="1" value="${tableRecentWindow||''}" aria-label="Количество тиражей" placeholder="Сколько тиров" style="width:100%;min-width:0;background:#132f49;color:white;border:1px solid #416783;border-radius:10px;padding:10px"/><button type="button" id="tableCustomApply">Показать</button><button type="button" id="tableEvenFilter" aria-pressed="${tableParityFilter==='even'}" class="${tableParityFilter==='even'?'active':''}">ЧЁТ</button><button type="button" id="tableOddFilter" aria-pressed="${tableParityFilter==='odd'}" class="${tableParityFilter==='odd'?'active':''}">НЕЧЁТ</button><button type="button" id="tableReverseDigits" aria-pressed="${tableReverseDigits}" class="${tableReverseDigits?'active':''}" title="Перевернуть цифры только в тиражах">🔁</button><button type="button" id="tableMirrorPairs" aria-pressed="${tableMirrorPairs}" class="${tableMirrorPairs?'active':''}" title="Подсветить зеркальные пары в тиражах">🪞</button></div>`+`<div class="recentModes"><button type="button" class="${tableRecentWindow===5?'active':''}" data-twindow="5">5 тир</button><button type="button" class="${tableRecentWindow===10?'active':''}" data-twindow="10">10 тир</button><button type="button" class="${tableRecentWindow===20?'active':''}" data-twindow="20">20 тир</button></div>`+recentHtml+`<div class="tableOverlap"><b>Совпали — </b>${overlaps.length?overlaps.map(fmt).join(' '):'нет совпадений'}</div>`;
+if(tableLayoutMode===5){bindReturnPanel(box);bindT5Archive(box);}
 if(daily){
  box.querySelectorAll('[data-day-step]').forEach(button=>{
   button.onclick=()=>{
@@ -1405,7 +1534,7 @@ function renderPick(){$('pickgrid').innerHTML=Array.from({length:80},(_,i)=>i+1)
 function hitCell(h,selectedCount){const prize=prizeForHits(selectedCount,h);if(prize){return `<div class="hitbox"><div class="hits fire"><span class="flame">🔥</span><span>${h}</span></div><div class="prize">Сумма<br>${money(prize)}</div></div>`}const cl=h===0?'z':h>=2?'h':'o';return `<div class="hitbox"><div class="hits ${cl}">${h}</div></div>`}
 function historyBalls(d){return historyOrder==='asc'?[...d.balls].sort((a,b)=>a-b):d.balls}
 function histRow(d,nums){const balls=historyBalls(d);const transitions=historyTransitions&&window.ComboHistoryTransitions?window.ComboHistoryTransitions(d):new Set();return `<div class="hrow"><div class="hcell"><div class="hdraw">${d.draw}</div><div class="hsub">Столб ${drawColumn(d)??'—'}</div><div class="hdate">${d.date} ${d.time}</div></div><div class="hcell">${hitCell(hitsFor(nums,d),nums.length)}</div><div class="hcell drawnums">${balls.map(n=>`<span class="dn ${nums.includes(n)?'hit':''} ${historyMarks.has(n)?'mark':''} ${transitions.has(Number(n))?'transition':''}" data-hn="${n}" role="button" tabindex="0" aria-pressed="${historyMarks.has(n)?'true':'false'}">${fmt(n)}</span>`).join('')}</div></div>`}
-function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=combocount121426d">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
+function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=t5archive121426a">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
 function bindHistoryOrder(){const transitions=$('historyTransitionsBtn');if(transitions)transitions.onclick=()=>{historyTransitions=!historyTransitions;renderHistory()};document.querySelectorAll('#historyBox [data-history-order]').forEach(b=>b.onclick=()=>{historyOrder=b.dataset.historyOrder;renderHistory()})}
 function markBarHTML(){const a=[...historyMarks].sort((x,y)=>x-y);return `<div class="markHelp">Нажмите на любое число в тираже — это же число подсветится во всех показанных тиражах. Можно отметить несколько.</div>${a.length?`<div class="markBar"><span class="muted">Подсвечено:</span>${a.map(n=>`<span class="markChip">${fmt(n)}</span>`).join('')}<button id="markClear" class="markClear" type="button">Снять всё</button></div>`:''}`}
 function toggleHistoryMark(n){n=Number(n);if(!Number.isInteger(n)||n<1||n>80)return;if(historyMarks.has(n)){historyMarks.delete(n);selected=selected.filter(x=>x!==n);}else{if(!selected.includes(n) && selected.length>=10){alert('Максимум 10 чисел в комбинации');return}historyMarks.add(n);if(!selected.includes(n))selected=[...selected,n];}renderPick();renderHistory();}
@@ -1503,7 +1632,7 @@ async function autoRefreshLive(force=false){
   if(changed){
    const view=captureLiveView();
    try{
-    DRAWS=d;window.comboM1Refresh?.();window.comboM2Refresh?.();updateDbLine();updateTableNextDraw();refreshOpenHistory();
+    DRAWS=d;captureT5Archive(DRAWS);window.comboM1Refresh?.();window.comboM2Refresh?.();updateDbLine();updateTableNextDraw();refreshOpenHistory();
     const drawer=$('tableDrawer');
     if(drawer&&!drawer.classList.contains('hidden'))renderTableDrawer(true);
     notifyComboXray();
@@ -1608,7 +1737,7 @@ function restoreComboUpgradeView(){
  }catch(e){console.warn('COMBO restore view after upgrade',e)}
 }
 
-async function load(){let d,p,s,pay;try{[d,p,s,pay]=await Promise.all([loadComboHistory(),fetchJSONLive('combo-presets-v1.json'),fetchJSONLive('combo-status-v1.json').catch(()=>null),fetchJSONLive('keno-payouts-v1.json')]);if(!Array.isArray(d)||!d.length)throw new Error('combo-history-v1.json пуст');DRAWS=d.sort((a,b)=>a.draw-b.draw);window.comboM1Refresh?.();window.comboM2Refresh?.();PRESETS=p;PAYOUTS=pay;syncMeta=s;}catch(e){$('dbline').textContent='Ошибка загрузки базы';console.error('COMBO DB LOAD',e);window.setTimeout(load,AUTO_REFRESH_MS);return}try{updateDbLine();if(syncMeta?.verification==='archive-restored-2026-10-20')$('dbline').textContent+=' · АРХИВ (ожидает обновления)';updateTableNextDraw();renderGroups();renderCombos();renderPick();
+async function load(){let d,p,s,pay;try{[d,p,s,pay]=await Promise.all([loadComboHistory(),fetchJSONLive('combo-presets-v1.json'),fetchJSONLive('combo-status-v1.json').catch(()=>null),fetchJSONLive('keno-payouts-v1.json')]);if(!Array.isArray(d)||!d.length)throw new Error('combo-history-v1.json пуст');DRAWS=d.sort((a,b)=>a.draw-b.draw);window.comboM1Refresh?.();window.comboM2Refresh?.();PRESETS=p;PAYOUTS=pay;syncMeta=s;captureT5Archive(DRAWS);}catch(e){$('dbline').textContent='Ошибка загрузки базы';console.error('COMBO DB LOAD',e);window.setTimeout(load,AUTO_REFRESH_MS);return}try{updateDbLine();if(syncMeta?.verification==='archive-restored-2026-10-20')$('dbline').textContent+=' · АРХИВ (ожидает обновления)';updateTableNextDraw();renderGroups();renderCombos();renderPick();
  if(tableLayoutMode===5&&!$('tableDrawer').classList.contains('hidden'))renderTableDrawer(true);}catch(e){console.error('COMBO UI RENDER',e)}startAutoRefresh();notifyComboXray();openIntervalHistory();restoreComboUpgradeView();}
 
 document.querySelectorAll('.nav[data-sec]').forEach(b=>b.onclick=()=>{closeSavedDrawer();closeTableDrawer();switchSec(b.dataset.sec)});
@@ -1623,13 +1752,13 @@ if($('closeTableDrawer'))$('closeTableDrawer').onclick=closeTableDrawer;
 if($('tableActiveBtn'))$('tableActiveBtn').onclick=toggleTableHighlight;
 if($('tableOrderBtn'))$('tableOrderBtn').onclick=toggleTableRecentOrder;
 loadSavedAnyCombos();renderSavedCombos();renderPick();syncTableHeadButtons();load();
-if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=combocount121426d',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
+if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=t5archive121426a',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
 </script>
-<script src="m1-concentration-v1.js?v=combocount121426d"></script>
-<script src="m2-row-matrix-v1.js?v=combocount121426d"></script>
-<script src="combo-table-lock-v1.js?v=combocount121426d"></script>
-<script src="combo-search-v1.js?v=combocount121426d"></script>
-<script src="combo-max-details-v1.js?v=combocount121426d"></script>
+<script src="m1-concentration-v1.js?v=t5archive121426a"></script>
+<script src="m2-row-matrix-v1.js?v=t5archive121426a"></script>
+<script src="combo-table-lock-v1.js?v=t5archive121426a"></script>
+<script src="combo-search-v1.js?v=t5archive121426a"></script>
+<script src="combo-max-details-v1.js?v=t5archive121426a"></script>
 <script id="comboAutoUpdate">
 (()=>{
  const current=document.querySelector('meta[name="app-build"]')?.content||'';
