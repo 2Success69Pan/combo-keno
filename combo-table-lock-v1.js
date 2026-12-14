@@ -414,13 +414,16 @@
     apply();
   }
 
-  let timer=0;
-  const schedule=()=>{clearTimeout(timer);timer=setTimeout(install,0)};
-  const observer=new MutationObserver(schedule);
+  // install() reorders the numbers. Never observe its own subtree mutations.
   const start=()=>{
-    if(document.body)observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
-    schedule();
+    const box=document.getElementById('csDetail');
+    if(!box){setTimeout(start,100);return}
+    const observer=new MutationObserver(changes=>{
+      if(changes.some(change=>Array.from(change.addedNodes).some(el=>el.classList?.contains('hist'))))install();
+    });
+    observer.observe(box,{childList:true});
+    install();
   };
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(start,0),{once:true});
   else start();
 })();

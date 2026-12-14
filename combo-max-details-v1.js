@@ -130,7 +130,7 @@
       const head=box.querySelector('.csDetailHead'),comboText=head?.querySelector('b')?.textContent||'';
       const nums=(comboText.match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=80);if(!nums.length)return null;
       const archive=(typeof DRAWS!=='undefined'&&Array.isArray(DRAWS)&&DRAWS.length)?DRAWS:[];if(!archive.length)return null;
-      const input=document.getElementById('csDrawValue');let count=Math.floor(Number(input?.value||input?.textContent||1));if(!Number.isFinite(count)||count<1)count=1;count=Math.min(count,archive.length);
+      const input=document.getElementById('csDrawValue');let count=Math.floor(Number(input?.dataset.applied||input?.value||input?.textContent||1));if(!Number.isFinite(count)||count<1)count=1;count=Math.min(count,archive.length);
       const draws=[...archive].sort((a,b)=>Number(b.draw)-Number(a.draw)).slice(0,count);if(!draws.length)return null;
       const best=Math.max(...draws.map(d=>hits(nums,d))),maxDraws=draws.filter(d=>hits(nums,d)===best);
       return {box,head,nums,draws,best,maxDraws,k:nums.length,key:comboKey(nums),count};

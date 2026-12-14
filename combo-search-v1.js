@@ -38,6 +38,11 @@
       .csModes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.csModes.size{grid-template-columns:repeat(5,1fr)}
       .csModes button{padding:9px 3px;font-size:11px}.csDate{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end;margin-top:7px}
       .csWindowWheel{display:grid;grid-template-columns:44px minmax(72px,1fr) 44px 58px;gap:6px;align-items:center;margin-top:7px}.csWheelBtn{height:40px;padding:0;font-size:20px;line-height:1;background:#0a1c2d;border-color:#315b7d}.csWheelValue{height:40px;display:flex;align-items:center;justify-content:center;border:1px solid #315b7d;border-radius:11px;background:#020912;color:#fff;font-size:18px;font-weight:950;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px rgba(53,169,255,.08)}input.csWheelValue{width:100%;padding:0 8px;text-align:center;appearance:textfield;-moz-appearance:textfield}input.csWheelValue::-webkit-outer-spin-button,input.csWheelValue::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.csWheelMax{height:40px;padding:0 5px;font-size:10px;background:#102a43;border-color:#315b7d}.csWheelHint{font-size:9px;color:var(--muted);margin-top:4px;line-height:1.25}
+      #comboSearch input.csWheelValue{color-scheme:dark;caret-color:#77efb0}
+      #comboSearch input.csWheelValue:focus{border-color:#67da97;outline:1px solid #67da97;background:#092637;color:#fff}
+      #comboSearch input.csWheelValue:-webkit-autofill{-webkit-text-fill-color:#fff;box-shadow:inset 0 0 0 100px #092637}
+      #comboSearch .csDetailCounter{grid-template-columns:34px 70px 34px 48px}
+      #comboSearch .csDetailCounter input.csWheelValue{width:100%}
       .csDate input{width:100%;background:#061421;color:#fff;border:1px solid #2e526d;border-radius:9px;padding:9px}
       .csGo{width:100%;margin-top:9px}.csStatus{margin-top:8px;padding:8px;border:1px solid #294b66;border-radius:9px;background:#081827;font-size:11px;color:#c7d7e6;line-height:1.4}
       .csStatus.busy{color:#ffe28a}.csStatus.err{color:#ffb6b6;border-color:#743c42}
@@ -69,7 +74,7 @@
         </div>
         <div class="csWindowWheel" id="csWindowWheel">
           <button id="csWindowMinus" class="csWheelBtn" type="button" aria-label="Минус один тираж">−</button>
-          <input id="csWindowValue" class="csWheelValue" type="tel" inputmode="numeric" pattern="[0-9]*" value="10" aria-label="Введите количество тиражей">
+          <input id="csWindowValue" class="csWheelValue" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" pattern="[0-9]*" value="10" aria-label="Введите количество тиражей">
           <button id="csWindowPlus" class="csWheelBtn" type="button" aria-label="Плюс один тираж">+</button>
           <button id="csWindowMax" class="csWheelMax" type="button">MAX</button>
         </div>
@@ -129,6 +134,23 @@
     return Math.max(1,Math.min(Math.max(1,max),v));
   }
 
+  // Android can dismiss its keyboard without a blur or Enter event.
+  function bindLiveCount(input,read,apply,hasDate=()=>false){
+    if(!input)return;
+    const commit=()=>{
+      const digits=input.value.replace(/\D/g,'').slice(0,6);
+      if(input.value!==digits)input.value=digits;
+      if(Number(digits)>0 && (Number(digits)!==read()||hasDate()))apply(Number(digits));
+    };
+    input.onfocus=()=>{input.placeholder=String(read());input.value=''};
+    input.oninput=commit;
+    input.onchange=commit;
+    input.onblur=()=>{commit();input.value=String(read())};
+    input.onkeydown=e=>{
+      if(e.key==='Enter'){e.preventDefault();commit();input.blur()}
+    };
+  }
+
   function syncWindowWheel(){
     const max=archiveDrawCount();
     state.window=clampDrawCount(state.window,max);
@@ -145,7 +167,7 @@
     if(q('csDateInput'))q('csDateInput').value='';
     syncWindowWheel();
     if(auto)scheduleAutoRun();
-    else clearOldResult(`Выбрано ${state.window} тиражей — нажмите «НАЙТИ КОМБЫ».`);
+    else clearOldResult(`Тиражей для поиска — ${state.window}.`);
   }
 
   function selectedDraws(){
@@ -308,38 +330,51 @@
     return `<div class="hrow"><div class="hcell"><div class="hdraw">${d.draw}</div><div class="hsub">Столб ${col}</div><div class="hdate">${d.date} ${d.time}</div></div><div class="hcell">${detailHitCell(h,nums.length)}</div><div class="hcell drawnums">${balls.map(n=>`<span class="dn ${nums.includes(n)?'hit':''} ${transitions.has(Number(n))?'transition':''}">${f2(n)}</span>`).join('')}</div></div>`;
   }
 
-  function showDetail(row){
+  function showDetail(row,initialCount){
     const box=q('csDetail'),key=comboKey(row.nums);
-    let count=Number(detailDrawCounts.get(key)??DETAIL_MIN_DRAWS);
-    if(!Number.isInteger(count)||count<DETAIL_MIN_DRAWS)count=DETAIL_MIN_DRAWS;
-    detailDrawCounts.set(key,count);
+    const archive=(typeof DRAWS!=='undefined'&&Array.isArray(DRAWS)&&DRAWS.length)?DRAWS:state.draws;
+    if(!box||!archive.length)return;
+    const maxCount=archive.length;
+    const newestFirst=[...archive].sort((a,b)=>b.draw-a.draw);
+    let count=clampDrawCount(initialCount??detailDrawCounts.get(key)??DETAIL_MIN_DRAWS,maxCount);
     let showTransitions=false;
-    const render=()=>{
-      const archive=(typeof DRAWS!=='undefined'&&Array.isArray(DRAWS)&&DRAWS.length)?DRAWS:state.draws;
-      const visible=[...archive].sort((a,b)=>b.draw-a.draw).slice(0,count);
-      const detailStats=trajectory(row.nums,[...visible].sort((a,b)=>a.draw-b.draw));
+    box.classList.remove('hidden');
+    box.innerHTML=`<div class="csDetailHead"><b>${row.nums.map(f2).join(' ')}</b><button id="csDetailClose" class="csClose" type="button">✕ Закрыть</button><div class="csWinStats"></div></div><div class="csDetailTools"><div class="historyTools"><button type="button" class="active">⬆️ Возрастание</button><button id="csTransitionsBtn" type="button" class="" aria-pressed="false">🔸 Переходы</button></div><div class="csDrawCount"><span>Тиражей</span><div class="csDetailCounter"><button id="csDrawMinus" type="button" aria-label="Минус один тираж">−</button><input id="csDrawValue" class="csWheelValue" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" pattern="[0-9]*" value="${count}" aria-label="Введите любое количество тиражей"><button id="csDrawPlus" type="button" aria-label="Плюс один тираж">+</button><button id="csDrawMax" class="csWheelMax" type="button">MAX</button></div></div></div><div class="hist"></div>`;
+    const minus=q('csDrawMinus'),plus=q('csDrawPlus'),valueInput=q('csDrawValue');
+    // Keep the focused input and controls mounted as the user types.
+    // Replace the history node so existing marks, maximum and order hooks run.
+    function render(){
+      const visible=newestFirst.slice(0,count);
       const winStats=winningStats(row.nums,visible);
-      box.classList.remove('hidden');
-      box.innerHTML=`<div class="csDetailHead"><b>${row.nums.map(f2).join(' ')}</b><button id="csDetailClose" class="csClose" type="button">✕ Закрыть</button><div class="csWinStats"><div>💰 Выигрышных: <b>${winStats.winning} / ${visible.length}</b></div><div>🔥 Сумма выигрышей: <b>${winStats.totalPrize.toLocaleString('ru-RU')} ₽</b></div><div class="csWinBreakdown">${winStats.levels.join(' · ')||'Выигрышных уровней нет'}</div></div></div><div class="csDetailTools"><div class="historyTools"><button type="button" class="active">⬆️ Возрастание</button><button id="csTransitionsBtn" type="button" class="${showTransitions?'active':''}" aria-pressed="${showTransitions?'true':'false'}">🔸 Переходы</button></div><div class="csDrawCount"><span>Тиражей</span><div class="csDetailCounter"><button id="csDrawMinus" type="button" aria-label="Минус один тираж">−</button><input id="csDrawValue" class="csWheelValue" type="tel" inputmode="numeric" pattern="[0-9]*" value="${count}" aria-label="Введите любое количество тиражей"><button id="csDrawPlus" type="button" aria-label="Плюс один тираж">+</button><button id="csDrawMax" class="csWheelMax" type="button">MAX</button></div></div></div><div class="hist"><div class="hrow head"><div class="hcell">Тираж / Столб / Дата</div><div class="hcell">Попад.</div><div class="hcell">Числа тиража · ⬆️ · 2×10</div></div>${visible.map(d=>detailRow(d,row.nums,showTransitions)).join('')}</div>`;
-      q('csDetailClose').onclick=()=>{try{document.activeElement?.blur()}catch(e){}box.classList.add('hidden');box.innerHTML=''};
-      const transitionsBtn=q('csTransitionsBtn');
-      if(transitionsBtn)transitionsBtn.onclick=()=>{showTransitions=!showTransitions;render()};
-      const maxCount=Math.max(1,archive.length);
-      const setCount=v=>{count=Math.max(DETAIL_MIN_DRAWS,Math.min(maxCount,Math.floor(Number(v)||DETAIL_MIN_DRAWS)));detailDrawCounts.set(key,count);render()};
-      const minus=q('csDrawMinus'),plus=q('csDrawPlus'),maxBtn=q('csDrawMax'),valueInput=q('csDrawValue');
-      if(minus){minus.disabled=count<=DETAIL_MIN_DRAWS;minus.onclick=()=>setCount(count-1)}
-      if(plus){plus.disabled=count>=maxCount;plus.onclick=()=>setCount(count+1)}
-      if(maxBtn)maxBtn.onclick=()=>setCount(maxCount);
-      if(valueInput){
-        valueInput.onfocus=()=>{valueInput.dataset.prev=valueInput.value;valueInput.value=''};
-        valueInput.oninput=()=>{valueInput.value=String(valueInput.value||'').replace(/\D/g,'').slice(0,6)};
-        valueInput.onblur=()=>{if(!valueInput.value)valueInput.value=valueInput.dataset.prev||String(count);else setCount(valueInput.value)};
-        valueInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();valueInput.blur()}};
-      }
+      if(initialCount==null)detailDrawCounts.set(key,count);
+      minus.disabled=count<=DETAIL_MIN_DRAWS;
+      plus.disabled=count>=maxCount;
+      valueInput.value=String(count);
+      valueInput.dataset.applied=String(count);
+      box.querySelector('.csWinStats').innerHTML=`<div>💰 Выигрышных: <b>${winStats.winning} / ${visible.length}</b></div><div>🔥 Сумма выигрышей: <b>${winStats.totalPrize.toLocaleString('ru-RU')} ₽</b></div>${initialCount==null?'<div class="csWinBreakdown">'+(winStats.levels.join(' · ')||'Выигрышных уровней нет')+'</div>':''}`;
+      box.querySelector('.hist').outerHTML=`<div class="hist"><div class="hrow head"><div class="hcell">Тираж / Столб / Дата</div><div class="hcell">Попад.</div><div class="hcell">Числа тиража · ⬆️ · 2×10</div></div>${visible.map(d=>detailRow(d,row.nums,showTransitions)).join('')}</div>`;
+    }
+    function setCount(v){
+      const next=clampDrawCount(v,maxCount);
+      if(next===count){valueInput.value=String(count);return}
+      count=next;
+      render();
+    }
+    q('csDetailClose').onclick=()=>{box.classList.add('hidden');box.innerHTML=''};
+    q('csTransitionsBtn').onclick=()=>{
+      showTransitions=!showTransitions;
+      q('csTransitionsBtn').classList.toggle('active',showTransitions);
+      q('csTransitionsBtn').setAttribute('aria-pressed',String(showTransitions));
+      render();
     };
+    minus.onclick=()=>setCount(count-1);
+    plus.onclick=()=>setCount(count+1);
+    q('csDrawMax').onclick=()=>setCount(maxCount);
+    bindLiveCount(valueInput,()=>count,setCount);
     render();
     box.scrollIntoView({behavior:'smooth',block:'start'});
   }
+  window.comboOpenSearchDetail=(nums,count)=>showDetail({nums},count);
 
   function renderResults(){
     const box=q('csResults');box.classList.remove('hidden');
@@ -408,13 +443,7 @@
     if(q('csWindowMinus'))q('csWindowMinus').onclick=()=>chooseWindow(state.window-1,false);
     if(q('csWindowPlus'))q('csWindowPlus').onclick=()=>chooseWindow(state.window+1,false);
     if(q('csWindowMax'))q('csWindowMax').onclick=()=>chooseWindow(archiveDrawCount(),false);
-    const windowInput=q('csWindowValue');
-    if(windowInput){
-      windowInput.onfocus=()=>{windowInput.dataset.prev=windowInput.value;windowInput.value=''};
-      windowInput.oninput=()=>{windowInput.value=String(windowInput.value||'').replace(/\D/g,'').slice(0,6)};
-      windowInput.onblur=()=>{if(!windowInput.value)windowInput.value=windowInput.dataset.prev||String(state.window);else chooseWindow(windowInput.value,false)};
-      windowInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();windowInput.blur()}};
-    }
+    bindLiveCount(q('csWindowValue'),()=>state.window,v=>chooseWindow(v,false),()=>!!state.date);
     q('csSizeModes')?.querySelectorAll('[data-css]').forEach(b=>b.onclick=()=>{
       state.size=Number(b.dataset.css);
       setActive(q('csSizeModes'),'data-css',state.size);

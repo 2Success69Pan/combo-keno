@@ -62,7 +62,8 @@
   function loadBase(){
     if(window.__comboFreshSplitV1){installDeletePatch();return}
     const currentSrc=document.currentScript&&document.currentScript.src;
-    const baseUrl=new URL('combo-fresh-split-v1-base.js?v=20261007-split15',currentSrc||location.href);
+    const baseUrl=new URL('combo-fresh-split-v1-base.js',currentSrc||location.href);
+    baseUrl.searchParams.set('v',document.querySelector('meta[name="app-build"]')?.content||'combocount121426d');
     const s=document.createElement('script');
     s.src=baseUrl.href;
     s.onload=installDeletePatch;
