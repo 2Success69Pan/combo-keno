@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061321">
-<meta name="app-build" content="chinaT6-121526a">
-<meta name="app-version" content="4.8.132">
-<link rel="manifest" href="manifest.webmanifest?v=chinaT6-121526a">
+<meta name="app-build" content="chinaT6-121526b">
+<meta name="app-version" content="4.8.133">
+<link rel="manifest" href="manifest.webmanifest?v=chinaT6-121526b">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="xray-v1.css?v=chinaT6-121526a">
+<link rel="stylesheet" href="xray-v1.css?v=chinaT6-121526b">
 <title>COMBO KENO</title>
 <style>
 :root{--bg:#04111e;--p:#0c2135;--p2:#102a43;--line:#274863;--text:#f3f8fc;--muted:#9eb0c1;--green:#6fd33f;--green2:#2e8f2b;--gold:#ffbd23;--red:#ff453a;--blue:#35a9ff}
@@ -384,6 +384,17 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .chinaStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:5px 0}
 .chinaStats>div{border:1px solid #395c78;border-radius:8px;padding:5px;line-height:1.4}
 .chinaArchiveList{display:grid;gap:4px}
+
+#chinaArchivePanel .chinaEntrySummary{display:block;min-width:0}
+#chinaArchivePanel .chinaEntrySummary .chinaEntryNums{display:block;overflow-wrap:anywhere}
+#chinaArchivePanel .chinaEntrySummary .chinaEntryLine{display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;margin:4px 0 0 12px}
+#chinaArchivePanel .chinaEntrySummary small{margin:0;min-width:0;overflow-wrap:anywhere}
+#chinaArchivePanel .chinaEntryBalance{font-size:15px;font-weight:800;white-space:nowrap;margin-left:auto}
+#chinaArchivePanel .chinaPositive{color:#70e59a}
+#chinaArchivePanel .chinaNegative{color:#ff777d}
+#chinaArchivePanel .chinaNeutral{color:#b9cede}
+#chinaArchivePanel .chinaEntrySummary .chinaEntryMax{font-size:12px}
+
 </style></head>
 <body>
 <div class="app">
@@ -433,14 +444,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <button class="nav" data-sec="history"><b>◷</b>История</button>
 </div><div class="footrow2">
 <button id="tableDrawerBtn" class="nav" type="button"><b>📊</b>Таблица</button>
-<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=chinaT6-121526a'"><b>🔁</b>Интервалы</button>
+<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=chinaT6-121526b'"><b>🔁</b>Интервалы</button>
 <div class="navSpacer"></div><div class="navSpacer"></div>
 </div></div></nav>
 
-<script src="xray-engine-v1.js?v=chinaT6-121526a"></script>
-<script src="xray-ui-v1.js?v=chinaT6-121526a"></script>
-<script src="xray-archive-tools-v1.js?v=chinaT6-121526a"></script>
-<script src="xray-analog-columns-v1.js?v=chinaT6-121526a"></script>
+<script src="xray-engine-v1.js?v=chinaT6-121526b"></script>
+<script src="xray-ui-v1.js?v=chinaT6-121526b"></script>
+<script src="xray-archive-tools-v1.js?v=chinaT6-121526b"></script>
+<script src="xray-analog-columns-v1.js?v=chinaT6-121526b"></script>
 <script>
 'use strict';
 
@@ -1213,13 +1224,39 @@ function chinaView(draws){
 }
 function chinaArchiveRecord(row,k){return {key:'china:'+row.origin+':'+k,origin:row.origin,target:row.target,date:row.date,time:row.time,step:1,nums:row[k].slice(0,6)}}
 function chinaTarget(row,draws,k){const idx=t5ArchiveLowerBound(draws,row.target),fact=draws[idx];return fact&&Number(fact.draw)===row.target?row[k].slice(0,6).filter(n=>fact.balls.includes(n)).length:null}
+
+function chinaTracking(x,draws){
+ const start=t5ArchiveLowerBound(draws,x.target);
+ let checked=0,gross=0,max=-1,firstStep=null,firstDraw=null,maxCount=0,target=null;
+ for(let i=start;i<draws.length;i++){
+  const d=draws[i],draw=Number(d.draw),balls=new Set(d.balls.map(Number));
+  const hits=x.nums.filter(n=>balls.has(n)).length;
+  checked++;gross+=prizeForHits(6,hits);
+  if(draw===x.target)target=hits;
+  if(hits>max){max=hits;firstStep=draw-x.origin;firstDraw=draw;maxCount=1;}
+  else if(hits===max)maxCount++;
+ }
+ return {checked,gross,cost:checked*TICKET_PRICE,net:gross-checked*TICKET_PRICE,max,firstStep,firstDraw,maxCount,target};
+}
+function chinaStepLabel(step){
+ const last=step%10,lastTwo=step%100;
+ return step+' '+(last===1&&lastTwo!==11?'тираж':last>=2&&last<=4&&!(lastTwo>=12&&lastTwo<=14)?'тиража':'тиражей');
+}
+function chinaEntrySummary(x,k,draws){
+ const s=chinaTracking(x,draws);
+ const target=s.target===null?(Number(draws.at(-1)?.draw||0)>=x.target?'Нет факта':'Ожидается'):s.target+'/6 · '+money(prizeForHits(6,s.target));
+ const balanceClass=s.net>0?'chinaPositive':s.net<0?'chinaNegative':'chinaNeutral';
+ const maxLabel=s.checked?(s.max>=3?s.max+'/6 · выход через '+chinaStepLabel(s.firstStep)+' · №'+s.firstDraw+(s.maxCount>1?' · '+s.maxCount+' раз':''):'Максимум '+s.max+'/6'):'Выход: ожидается';
+ return '<summary class="chinaEntrySummary"><span class="chinaEntryNums">'+CHINA_LABELS[k]+' · '+x.nums.map(fmt).join(' ')+'</span><span class="chinaEntryLine"><small>Целевой: '+target+'</small><b class="chinaEntryBalance '+balanceClass+'">'+signedMoney(s.net)+'</b></span><span class="chinaEntryLine"><small class="chinaEntryMax '+(s.max>=3?'chinaPositive':'chinaNeutral')+'">'+maxLabel+'</small></span><span class="chinaEntryLine"><small>'+s.checked+' тир. · затраты '+money(s.cost)+' · выплаты '+money(s.gross)+'</small></span></summary>';
+}
+
 function chinaArchivePanel(draws){
  const stats=CHINA_METHODS.map(k=>{const hits=Array(7).fill(0);let n=0,gross=0,backfill=0;for(const row of chinaRows){const h=chinaTarget(row,draws,k);if(h===null)continue;if(row.reconstructed){backfill++;continue}n++;hits[h]++;gross+=prizeForHits(6,h)}return '<div><b>'+CHINA_LABELS[k]+'</b> · '+n+' проверок<br>3–6/6: '+hits.slice(3).join(' / ')+'<br>Выплаты '+money(gross)+'<br>Итог '+signedMoney(gross-n*TICKET_PRICE)+(backfill?'<br>Восстановлено: '+backfill:'')+'</div>'}).join('');
  const items=chinaRows.map(row=>'<section class="t5Archive chinaArchiveList"><b>№'+row.origin+' → №'+row.target+' · '+row.date+' '+row.time+(row.reconstructed?' · восстановлено':'')+'</b>'+CHINA_METHODS.map(k=>{
-  const x=chinaArchiveRecord(row,k),h=chinaTarget(row,draws,k),opened=chinaExpanded.has(x.key);
-  return '<details class="t5aEntry" data-china-origin="'+row.origin+'" data-china-key="'+k+'" '+(opened?'open':'')+'><summary><span>'+CHINA_LABELS[k]+' · '+x.nums.map(fmt).join(' ')+'</span><small>'+(h===null?'ожидается':h+'/6 · '+money(prizeForHits(6,h)))+'</small></summary><div class="t5aBody">'+(opened?t5ArchiveRecordBody(x,draws):'')+'</div></details>';
+  const x=chinaArchiveRecord(row,k),opened=chinaExpanded.has(x.key);
+  return '<details class="t5aEntry" data-china-origin="'+row.origin+'" data-china-key="'+k+'" '+(opened?'open':'')+'>'+chinaEntrySummary(x,k,draws)+'<div class="t5aBody">'+(opened?t5ArchiveRecordBody(x,draws):'')+'</div></details>';
  }).join('')+'</section>').join('');
- return '<section id="chinaArchivePanel" class="t5Archive"><h3>АРХИВ CHINA · '+(chinaLoaded?chinaTotal*4:'…')+' комбинаций</h3><p>Общая база Supabase. По 4 шестёрки на каждый тираж. Статистика целевых тиражей по загруженным '+chinaRows.length+' исходным тиражам; восстановленные записи показаны отдельно. Расчётные выплаты, не фактические покупки.</p><div class="chinaStats">'+stats+'</div>'+t5ArchiveTariff()+items+(chinaTotal>chinaRows.length?'<button type="button" id="chinaMore" '+(chinaBusy?'disabled':'')+'>Ещё 30 · '+chinaRows.length+' из '+chinaTotal+'</button>':'')+'</section>';
+ return '<section id="chinaArchivePanel" class="t5Archive"><h3>АРХИВ CHINA · '+(chinaLoaded?chinaTotal*4:'…')+' комбинаций</h3><p>Общая база Supabase. По 4 шестёрки на каждый тираж. Статистика целевых тиражей по загруженным '+chinaRows.length+' исходным тиражам; восстановленные записи показаны отдельно. Расчётные выплаты, не фактические покупки. В каждой шестёрке цветной итог считается по всем фактически проверенным тиражам с целевого, по 100 ₽ за тираж. Шаг выхода отсчитывается от исходного тиража.</p><div class="chinaStats">'+stats+'</div>'+t5ArchiveTariff()+items+(chinaTotal>chinaRows.length?'<button type="button" id="chinaMore" '+(chinaBusy?'disabled':'')+'>Ещё 30 · '+chinaRows.length+' из '+chinaTotal+'</button>':'')+'</section>';
 }
 function bindChina(box){
  box.querySelectorAll('[data-china-method]').forEach(b=>b.onclick=()=>{chinaMode=b.dataset.chinaMethod;renderTableDrawer()});
@@ -1618,7 +1655,7 @@ function renderPick(){$('pickgrid').innerHTML=Array.from({length:80},(_,i)=>i+1)
 function hitCell(h,selectedCount){const prize=prizeForHits(selectedCount,h);if(prize){return `<div class="hitbox"><div class="hits fire"><span class="flame">🔥</span><span>${h}</span></div><div class="prize">Сумма<br>${money(prize)}</div></div>`}const cl=h===0?'z':h>=2?'h':'o';return `<div class="hitbox"><div class="hits ${cl}">${h}</div></div>`}
 function historyBalls(d){return historyOrder==='asc'?[...d.balls].sort((a,b)=>a-b):d.balls}
 function histRow(d,nums){const balls=historyBalls(d);const transitions=historyTransitions&&window.ComboHistoryTransitions?window.ComboHistoryTransitions(d):new Set();return `<div class="hrow"><div class="hcell"><div class="hdraw">${d.draw}</div><div class="hsub">Столб ${drawColumn(d)??'—'}</div><div class="hdate">${d.date} ${d.time}</div></div><div class="hcell">${hitCell(hitsFor(nums,d),nums.length)}</div><div class="hcell drawnums">${balls.map(n=>`<span class="dn ${nums.includes(n)?'hit':''} ${historyMarks.has(n)?'mark':''} ${transitions.has(Number(n))?'transition':''}" data-hn="${n}" role="button" tabindex="0" aria-pressed="${historyMarks.has(n)?'true':'false'}">${fmt(n)}</span>`).join('')}</div></div>`}
-function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=chinaT6-121526a">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
+function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=chinaT6-121526b">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
 function bindHistoryOrder(){const transitions=$('historyTransitionsBtn');if(transitions)transitions.onclick=()=>{historyTransitions=!historyTransitions;renderHistory()};document.querySelectorAll('#historyBox [data-history-order]').forEach(b=>b.onclick=()=>{historyOrder=b.dataset.historyOrder;renderHistory()})}
 function markBarHTML(){const a=[...historyMarks].sort((x,y)=>x-y);return `<div class="markHelp">Нажмите на любое число в тираже — это же число подсветится во всех показанных тиражах. Можно отметить несколько.</div>${a.length?`<div class="markBar"><span class="muted">Подсвечено:</span>${a.map(n=>`<span class="markChip">${fmt(n)}</span>`).join('')}<button id="markClear" class="markClear" type="button">Снять всё</button></div>`:''}`}
 function toggleHistoryMark(n){n=Number(n);if(!Number.isInteger(n)||n<1||n>80)return;if(historyMarks.has(n)){historyMarks.delete(n);selected=selected.filter(x=>x!==n);}else{if(!selected.includes(n) && selected.length>=10){alert('Максимум 10 чисел в комбинации');return}historyMarks.add(n);if(!selected.includes(n))selected=[...selected,n];}renderPick();renderHistory();}
@@ -1836,13 +1873,13 @@ if($('closeTableDrawer'))$('closeTableDrawer').onclick=closeTableDrawer;
 if($('tableActiveBtn'))$('tableActiveBtn').onclick=toggleTableHighlight;
 if($('tableOrderBtn'))$('tableOrderBtn').onclick=toggleTableRecentOrder;
 loadSavedAnyCombos();renderSavedCombos();renderPick();syncTableHeadButtons();load();
-if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=chinaT6-121526a',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
+if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=chinaT6-121526b',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
 </script>
-<script src="m1-concentration-v1.js?v=chinaT6-121526a"></script>
-<script src="m2-row-matrix-v1.js?v=chinaT6-121526a"></script>
-<script src="combo-table-lock-v1.js?v=chinaT6-121526a"></script>
-<script src="combo-search-v1.js?v=chinaT6-121526a"></script>
-<script src="combo-max-details-v1.js?v=chinaT6-121526a"></script>
+<script src="m1-concentration-v1.js?v=chinaT6-121526b"></script>
+<script src="m2-row-matrix-v1.js?v=chinaT6-121526b"></script>
+<script src="combo-table-lock-v1.js?v=chinaT6-121526b"></script>
+<script src="combo-search-v1.js?v=chinaT6-121526b"></script>
+<script src="combo-max-details-v1.js?v=chinaT6-121526b"></script>
 <script id="comboAutoUpdate">
 (()=>{
  const current=document.querySelector('meta[name="app-build"]')?.content||'';
