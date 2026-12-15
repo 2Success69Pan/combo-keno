@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061321">
-<meta name="app-build" content="t5supabase121426b">
-<meta name="app-version" content="4.8.131">
-<link rel="manifest" href="manifest.webmanifest?v=t5supabase121426b">
+<meta name="app-build" content="chinaT6-121526a">
+<meta name="app-version" content="4.8.132">
+<link rel="manifest" href="manifest.webmanifest?v=chinaT6-121526a">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="xray-v1.css?v=t5supabase121426b">
+<link rel="stylesheet" href="xray-v1.css?v=chinaT6-121526a">
 <title>COMBO KENO</title>
 <style>
 :root{--bg:#04111e;--p:#0c2135;--p2:#102a43;--line:#274863;--text:#f3f8fc;--muted:#9eb0c1;--green:#6fd33f;--green2:#2e8f2b;--gold:#ffbd23;--red:#ff453a;--blue:#35a9ff}
@@ -371,6 +371,19 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #m3Groups .m3-next-source{border:2px solid #65ef9e;background:#123d2e;color:#92ffb7;font-weight:800}
 #m3Groups .m3-next-source small{color:#b7ffd3}
 #tableDrawer:has(#m3Groups:not([hidden])) .tableFeatureControls,#tableDrawer:has(#m3Groups:not([hidden])) #tableMatrixPanel{display:none!important}
+
+#tableDrawer #tableLayoutModes{grid-template-columns:repeat(6,minmax(0,1fr))}
+#tableDrawer #tableLayoutModes [data-table-layout="6"]{font-size:clamp(8px,2.4vw,12px);padding-left:0;padding-right:0}
+.tableGrid[data-layout="6"] .dayPick{outline:2px solid #78e4ff;outline-offset:0}
+.tableGrid[data-layout="6"] .dayLast:after,.tableGrid[data-layout="6"] .dayPrev:before{content:"";position:absolute;display:inline-block;width:6px;height:6px;border-radius:50%;box-shadow:0 0 0 1px #fff;top:3px}
+.tableGrid[data-layout="6"] .dayLast:after{right:3px;background:#1671ff}.tableGrid[data-layout="6"] .dayPrev:before{left:3px;background:#c82765}
+.chinaTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0}
+.chinaTabs button{font-size:clamp(10px,2.8vw,14px);padding:7px 2px;white-space:nowrap;min-width:0}
+.chinaTabs button[aria-pressed="true"],#showChinaArchive[aria-pressed="true"]{background:#176641;border-color:#76df9b}
+.chinaStatus{font-size:12px;color:#c5d6e5;line-height:1.4;margin:5px 0}
+.chinaStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:5px 0}
+.chinaStats>div{border:1px solid #395c78;border-radius:8px;padding:5px;line-height:1.4}
+.chinaArchiveList{display:grid;gap:4px}
 </style></head>
 <body>
 <div class="app">
@@ -404,7 +417,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 </div>
 <div id="tableDrawer" class="tableDrawer hidden">
   <div class="tableDrawerHead"><b>📊 Таблица</b><button id="tableRefreshBtn" type="button" aria-label="Обновить все данные" title="Обновить тиражи и все данные">⟳</button><button id="tableLockBtn" class="tableHeadToggle tableLockBtn" type="button" aria-pressed="false" aria-label="Закрепить цветные числа" title="Закрепить цветные числа">🔒</button><button id="tableActiveBtn" class="tableHeadToggle" type="button" aria-pressed="false">Актив</button><button id="tableOrderBtn" class="tableHeadToggle" type="button" aria-pressed="false">Воз</button></div>
-  <div class="tableMatrixSwitchRow"><button id="closeTableDrawer" type="button">▼</button><div id="tableLayoutModes" class="tableLayoutModes" role="group" aria-label="Виды таблицы"><button type="button" data-table-layout="1" aria-pressed="false" title="Т1: стандартная таблица 10 × 8">Т1</button><button type="button" data-table-layout="2" aria-pressed="false" title="Т2: зеркальная таблица, пары чисел">Т2</button><button type="button" data-table-layout="3" aria-pressed="false" title="Т3: девять вертикальных столбцов 1, 2, 4, 8, 7, 5 | 3, 6, 9">Т3</button><button type="button" data-table-layout="4" aria-pressed="false" title="Т4: место для следующей таблицы">Т4</button><button type="button" data-table-layout="5" aria-pressed="false" title="Т5: переходы за день и остаток группы">Т5</button></div></div>
+  <div class="tableMatrixSwitchRow"><button id="closeTableDrawer" type="button">▼</button><div id="tableLayoutModes" class="tableLayoutModes" role="group" aria-label="Виды таблицы"><button type="button" data-table-layout="1" aria-pressed="false" title="Т1: стандартная таблица 10 × 8">Т1</button><button type="button" data-table-layout="2" aria-pressed="false" title="Т2: зеркальная таблица, пары чисел">Т2</button><button type="button" data-table-layout="3" aria-pressed="false" title="Т3: девять вертикальных столбцов 1, 2, 4, 8, 7, 5 | 3, 6, 9">Т3</button><button type="button" data-table-layout="4" aria-pressed="false" title="Т4: место для следующей таблицы">Т4</button><button type="button" data-table-layout="5" aria-pressed="false" title="Т5: переходы за день и остаток группы">Т5</button><button type="button" data-table-layout="6" aria-pressed="false" title="Т6 China: китайская модель Happy 8">China</button></div></div>
   <div class="tableMatrixSlotRow"><span class="tableSlotCaption">Матрицы</span><div id="tableMatrixModes" class="tableLayoutModes" role="group" aria-label="Будущие матрицы М1–М5"><button type="button" data-matrix-slot="1" aria-pressed="false" title="М1: матрица концентраций к1–к9, колонка Св, архив анализа">М1</button><button type="button" data-matrix-slot="2" aria-pressed="false" title="М2: матрица строк по тиражам — 8 диапазонов по 10 чисел">М2</button><button type="button" data-matrix-slot="3" aria-pressed="false" title="М3: выход победившего столба из группы предыдущего тиража">М3</button><button type="button" data-matrix-slot="4" aria-pressed="false" title="М4: большая матрица столбов">М4</button><button type="button" data-matrix-slot="5" aria-pressed="false" title="М5: место для новой матрицы">М5</button></div></div>
   <div id="m1Panel" hidden></div>
   <div id="m2RowsPanel" hidden></div><section id="m3Groups" hidden><div class="m3-toolbar"><div class="m3-controls"><span id="m3Title">М3 · Выход из групп</span> <button id="m3Numbers" type="button" aria-label="Числа тиража по группам" aria-pressed="false">Чис</button> <span class="m3-selection-tools"><button id="m3Units" type="button" aria-label="Только последняя цифра" title="Только последняя цифра" aria-pressed="false">01</button> <button id="m3Tens" type="button" aria-label="Только десятки" title="Только десятки" aria-pressed="false">02</button> <button id="m3Target" type="button" aria-label="Отмечать числа во всей М3" title="Отмечать числа во всей М3" aria-pressed="false">🎯</button></span> <label>Тиражей <input id="m3Count" type="number" inputmode="numeric" min="1" step="1" value="50"></label><button id="m3Flip" type="button" aria-label="Перевернуть числа" title="Перевернуть числа" aria-pressed="false">🔁</button><button type="button" id="m3Repeat" aria-pressed="false" aria-label="Переходы из предыдущего тиража" title="Переходы из предыдущего тиража">P</button></div><div id="m3Pages" hidden><button type="button" id="m3Newer">Новее</button> <span id="m3Range"></span> <button type="button" id="m3Older">Старее</button></div></div><table aria-labelledby="m3Title"><thead><tr><th scope="col">Тираж</th><th scope="col">гр0</th><th scope="col">гр1</th><th scope="col">гр2</th><th scope="col">гр3</th><th scope="col">гр4+</th></tr></thead><tbody id="m3Rows"></tbody></table></section>
@@ -420,14 +433,14 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <button class="nav" data-sec="history"><b>◷</b>История</button>
 </div><div class="footrow2">
 <button id="tableDrawerBtn" class="nav" type="button"><b>📊</b>Таблица</button>
-<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=t5supabase121426b'"><b>🔁</b>Интервалы</button>
+<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=chinaT6-121526a'"><b>🔁</b>Интервалы</button>
 <div class="navSpacer"></div><div class="navSpacer"></div>
 </div></div></nav>
 
-<script src="xray-engine-v1.js?v=t5supabase121426b"></script>
-<script src="xray-ui-v1.js?v=t5supabase121426b"></script>
-<script src="xray-archive-tools-v1.js?v=t5supabase121426b"></script>
-<script src="xray-analog-columns-v1.js?v=t5supabase121426b"></script>
+<script src="xray-engine-v1.js?v=chinaT6-121526a"></script>
+<script src="xray-ui-v1.js?v=chinaT6-121526a"></script>
+<script src="xray-archive-tools-v1.js?v=chinaT6-121526a"></script>
+<script src="xray-analog-columns-v1.js?v=chinaT6-121526a"></script>
 <script>
 'use strict';
 
@@ -884,13 +897,14 @@ document.addEventListener('input',e=>{if(e.target.id==='cmEmpty'||e.target.id===
 const TABLE_LAYOUT_KEY='combo-number-layout-v1';
 let tableLayoutMode=0;
 let tableUnitsOnly=false;
-try{const value=Number(sessionStorage.getItem(TABLE_LAYOUT_KEY));if(Number.isInteger(value)&&value>=1&&value<=5)tableLayoutMode=value}catch(e){}
+try{const value=Number(sessionStorage.getItem(TABLE_LAYOUT_KEY));if(Number.isInteger(value)&&value>=1&&value<=6)tableLayoutMode=value}catch(e){}
 const TABLE_LAYOUTS={
  0:{columns:9,rows:9,description:'1–9, 10–18, 19–27 и так далее'},
  1:{columns:10,rows:8,description:'1–10, 11–20, 21–30 и так далее'},
  2:{columns:6,rows:9,description:'зеркальные пары, 6 ячеек в строке'},
  3:{columns:9,rows:9,description:'9 вертикальных столбцов: 1, 2, 4, 8, 7, 5 | 3, 6, 9'},
- 5:{columns:8,rows:10,description:'8 × 10, по переходам за один день'}
+ 5:{columns:8,rows:10,description:'8 × 10, по переходам за один день'},
+ 6:{columns:8,rows:10,description:'8 × 10, China — рейтинг выбранной модели'}
 };
 function tableLayoutConfig(){return TABLE_LAYOUTS[tableLayoutMode]||TABLE_LAYOUTS[0]}
 function tableLayoutNumbers(){return Array.from({length:80},(_,i)=>i+1)}
@@ -1148,6 +1162,75 @@ function bindT5Archive(box){
  const more=panel.querySelector('#t5ArchiveMore');if(more)more.onclick=()=>{t5ArchivePage+=30;refreshT5Archive();renderTableDrawer()};
 }
 
+
+
+const CHINA_LABELS={ml:'ИИ',hot:'Горячие',cold:'Холодные',omission:'Возврат'};
+const CHINA_METHODS=Object.keys(CHINA_LABELS);
+const CHINA_ENDPOINT='https://oviqrkdkahammpuyreil.supabase.co/rest/v1/china_t6_archive';
+let chinaMode='ml',chinaRows=[],chinaTotal=0,chinaLoaded=false,chinaError='',chinaBusy=null,chinaArchiveOpen=false,chinaPage=30,chinaLastFetch=0;
+const chinaExpanded=new Set();
+function chinaVisible(){return tableLayoutMode===6&&!$('tableDrawer')?.classList.contains('hidden')}
+function chinaMap(x){
+ const origin=Number(x.origin),target=Number(x.target),anchor=Number(x.model_anchor);
+ if(!Number.isSafeInteger(origin)||target!==origin+1||!Number.isSafeInteger(anchor)||anchor>origin)throw Error('Invalid China origin');
+ const row={origin,target,anchor,date:String(x.draw_date||'').replace(/[^0-9.\/-]/g,''),time:String(x.draw_time||'').replace(/[^0-9:]/g,''),reconstructed:x.reconstructed===true};
+ for(const k of CHINA_METHODS){const a=x[k];if(!Array.isArray(a)||a.length!==80||new Set(a).size!==80||!a.every(n=>Number.isInteger(n)&&n>=1&&n<=80))throw Error('Invalid China ranking');row[k]=a.slice()}
+ return row;
+}
+function refreshChina(force=false){
+ if(chinaBusy)return chinaBusy;
+ if(!force&&Date.now()-chinaLastFetch<15000)return;
+ chinaLastFetch=Date.now();
+ const wanted=chinaArchiveOpen?chinaPage:1;
+ chinaBusy=(async()=>{
+  let total=null;const records=[];
+  for(let offset=0;offset<wanted;){
+   const limit=Math.min(1000,wanted-offset);
+   const url=CHINA_ENDPOINT+'?select=origin,target,draw_date,draw_time,model_anchor,reconstructed,ml,hot,cold,omission&order=origin.desc&limit='+limit+'&offset='+offset;
+   const response=await fetch(url,{headers:{apikey:T5_ARCHIVE_PUBLISHABLE,Prefer:'count=exact'},cache:'no-store',signal:AbortSignal.timeout(20000)});
+   if(!response.ok)throw Error('Supabase HTTP '+response.status);
+   const rows=await response.json();if(!Array.isArray(rows))throw Error('Invalid response');
+   const count=response.headers.get('content-range')?.split('/').at(-1);if(count&&/^\d+$/.test(count))total=Number(count);
+   records.push(...rows.map(chinaMap));offset+=rows.length;
+   if(rows.length<limit||(total!==null&&offset>=total))break;
+  }
+  chinaRows=[...new Map(records.map(x=>[x.origin,x])).values()];
+  chinaTotal=total??(chinaRows.length>=wanted?chinaRows.length+1:chinaRows.length);
+  chinaLoaded=true;chinaError='';
+ })().catch(e=>{chinaError='Нет связи с Supabase. Данные не изменены.';console.warn('China T6',e)})
+ .finally(()=>{chinaBusy=null;if(chinaVisible())renderTableDrawer();if(chinaArchiveOpen&&wanted<chinaPage&&chinaVisible())refreshChina(true)});
+ return chinaBusy;
+}
+window.setInterval(()=>{if(!document.hidden&&chinaVisible())refreshChina(true)},30000);
+function chinaView(draws){
+ const latest=draws.at(-1),prev=draws.at(-2),row=chinaRows[0],last=Number(latest?.draw||0);
+ if(!chinaLoaded||!row||row.origin!==last)refreshChina();
+ const current=!!(row&&row.origin===last),ahead=!!(row&&row.origin>last);
+ const tabs=CHINA_METHODS.map(k=>'<button type="button" data-china-method="'+k+'" aria-pressed="'+(k===chinaMode)+'">'+CHINA_LABELS[k]+'</button>').join('');
+ const message=chinaError||(!row?'Получаем рейтинг из Supabase…':ahead?'База тиражей обновляется…':current?'Сохранено в Supabase · все 4 метода':'Ожидаем серверный расчёт для №'+(last+1));
+ const header='<section class="dayPanel"><div class="dayTitle"><strong>🇨🇳 T6 · China</strong><span>Только следующий тираж</span></div><div class="chinaTabs">'+tabs+'</div><div class="chinaStatus">'+message+'</div>'+(row?'<div class="dayTitle"><span>Цель №'+row.target+'</span><strong>'+(current?'В рамке · ': 'Последний сохранённый · ')+row[chinaMode].slice(0,6).map(fmt).join(' ')+'</strong></div><div class="chinaStatus">Обучение ИИ до №'+row.anchor+' · окно 200 · переобучение 20</div>':'')+'<div class="dayKey"><span>Последний №'+last+'</span><span>Предыдущий</span></div></section>';
+ return {order:row?row[chinaMode]:tableLayoutNumbers(),ready:current,latest:new Set(latest?.balls||[]),previous:new Set(prev?.balls||[]),header};
+}
+function chinaArchiveRecord(row,k){return {key:'china:'+row.origin+':'+k,origin:row.origin,target:row.target,date:row.date,time:row.time,step:1,nums:row[k].slice(0,6)}}
+function chinaTarget(row,draws,k){const idx=t5ArchiveLowerBound(draws,row.target),fact=draws[idx];return fact&&Number(fact.draw)===row.target?row[k].slice(0,6).filter(n=>fact.balls.includes(n)).length:null}
+function chinaArchivePanel(draws){
+ const stats=CHINA_METHODS.map(k=>{const hits=Array(7).fill(0);let n=0,gross=0,backfill=0;for(const row of chinaRows){const h=chinaTarget(row,draws,k);if(h===null)continue;if(row.reconstructed){backfill++;continue}n++;hits[h]++;gross+=prizeForHits(6,h)}return '<div><b>'+CHINA_LABELS[k]+'</b> · '+n+' проверок<br>3–6/6: '+hits.slice(3).join(' / ')+'<br>Выплаты '+money(gross)+'<br>Итог '+signedMoney(gross-n*TICKET_PRICE)+(backfill?'<br>Восстановлено: '+backfill:'')+'</div>'}).join('');
+ const items=chinaRows.map(row=>'<section class="t5Archive chinaArchiveList"><b>№'+row.origin+' → №'+row.target+' · '+row.date+' '+row.time+(row.reconstructed?' · восстановлено':'')+'</b>'+CHINA_METHODS.map(k=>{
+  const x=chinaArchiveRecord(row,k),h=chinaTarget(row,draws,k),opened=chinaExpanded.has(x.key);
+  return '<details class="t5aEntry" data-china-origin="'+row.origin+'" data-china-key="'+k+'" '+(opened?'open':'')+'><summary><span>'+CHINA_LABELS[k]+' · '+x.nums.map(fmt).join(' ')+'</span><small>'+(h===null?'ожидается':h+'/6 · '+money(prizeForHits(6,h)))+'</small></summary><div class="t5aBody">'+(opened?t5ArchiveRecordBody(x,draws):'')+'</div></details>';
+ }).join('')+'</section>').join('');
+ return '<section id="chinaArchivePanel" class="t5Archive"><h3>АРХИВ CHINA · '+(chinaLoaded?chinaTotal*4:'…')+' комбинаций</h3><p>Общая база Supabase. По 4 шестёрки на каждый тираж. Статистика целевых тиражей по загруженным '+chinaRows.length+' исходным тиражам; восстановленные записи показаны отдельно. Расчётные выплаты, не фактические покупки.</p><div class="chinaStats">'+stats+'</div>'+t5ArchiveTariff()+items+(chinaTotal>chinaRows.length?'<button type="button" id="chinaMore" '+(chinaBusy?'disabled':'')+'>Ещё 30 · '+chinaRows.length+' из '+chinaTotal+'</button>':'')+'</section>';
+}
+function bindChina(box){
+ box.querySelectorAll('[data-china-method]').forEach(b=>b.onclick=()=>{chinaMode=b.dataset.chinaMethod;renderTableDrawer()});
+ const btn=box.querySelector('#showChinaArchive');if(btn)btn.onclick=()=>{chinaArchiveOpen=!chinaArchiveOpen;if(chinaArchiveOpen)refreshChina(true);renderTableDrawer()};
+ const panel=box.querySelector('#chinaArchivePanel');if(!panel)return;
+ const more=panel.querySelector('#chinaMore');if(more)more.onclick=()=>{chinaPage+=30;refreshChina(true);renderTableDrawer()};
+ for(const el of panel.querySelectorAll('[data-china-origin]')){const row=chinaRows.find(r=>r.origin===Number(el.dataset.chinaOrigin)),k=el.dataset.chinaKey;if(!row||!CHINA_METHODS.includes(k))continue;const x=chinaArchiveRecord(row,k);
+  el.querySelector('summary').onclick=e=>{e.preventDefault();if(el.open){el.open=false;chinaExpanded.delete(x.key);el.querySelector('.t5aBody').innerHTML=''}else{chinaExpanded.add(x.key);el.querySelector('.t5aBody').innerHTML=t5ArchiveRecordBody(x,DRAWS);el.open=true}};
+ }
+ panel.addEventListener('click',e=>{const b=e.target.closest('[data-t5a-more]');if(!b)return;const el=b.closest('[data-china-origin]'),row=chinaRows.find(r=>r.origin===Number(el?.dataset.chinaOrigin));if(!row)return;const x=chinaArchiveRecord(row,el.dataset.chinaKey);t5ArchiveLimits.set(x.key,(t5ArchiveLimits.get(x.key)||50)+50);b.closest('.t5aBody').innerHTML=t5ArchiveRecordBody(x,DRAWS)});
+}
 
 function rankDayNumbers(day, end, step){
  const current=new Set(day[end].balls.map(Number));
@@ -1432,8 +1515,9 @@ function syncTableLayoutButtons(){
  });
 }
 function setTableLayoutMode(mode){
- if(!Number.isInteger(mode)||mode<1||mode>5)return;
- if(matrixSlotMode===4)setMatrixSlotMode(4);
+ if(!Number.isInteger(mode)||mode<1||mode>6)return;
+ if(mode===6&&matrixSlotMode>0)setMatrixSlotMode(matrixSlotMode);
+ else if(matrixSlotMode===4)setMatrixSlotMode(4);
  tableLayoutMode=tableLayoutMode===mode?0:mode;
  try{sessionStorage.setItem(TABLE_LAYOUT_KEY,String(tableLayoutMode))}catch(e){}
  renderTableDrawer();
@@ -1481,10 +1565,11 @@ function renderTableDrawer(live=false){const preservedScroll=captureTableScroll(
 <button type="button" class="lg c5 ${tablePaintColor==='c5'?'paintOn':''}" data-paint="c5">5 синий</button>
 </div>`;
 const showReturnPanel=tableLayoutMode===5 && returnView.open;
-const daily=tableLayoutMode===5 && !showReturnPanel ? tableDayView(DRAWS,tableDayStep) : null;
+const daily=tableLayoutMode===6?chinaView(DRAWS):tableLayoutMode===5 && !showReturnPanel ? tableDayView(DRAWS,tableDayStep) : null;
 const returnToggle=tableLayoutMode===5 ? `<button id="showReturns" type="button" aria-pressed="${returnView.open}">Остаток</button>` : '';
 const archiveToggle=tableLayoutMode===5 ? `<button id="showT5Archive" type="button" title="Архив шестёрок +1 и +2" aria-pressed="${t5ArchiveOpen}">АРХ</button>` : '';
-const archiveSection=tableLayoutMode===5&&t5ArchiveOpen?t5ArchivePanel(DRAWS):'';
+const chinaToggle=tableLayoutMode===6?`<button id="showChinaArchive" type="button" aria-pressed="${chinaArchiveOpen}">АРХ</button>`:'';
+const archiveSection=tableLayoutMode===6&&chinaArchiveOpen?chinaArchivePanel(DRAWS):tableLayoutMode===5&&t5ArchiveOpen?t5ArchivePanel(DRAWS):'';
 const returnSection=showReturnPanel ? `<section class="returnPanel">${returnPanel(DRAWS)}</section>` : '';
 const renderNumber=(n,index)=>{const meta=numberMap.get(n);let cls='';if(meta){if(meta.manualColor) cls=meta.manualColor;else if(meta.colors.length>1) cls='overlap';else if(meta.colors.length===1) cls=meta.colors[0];else if(meta.manual) cls='manual';}
  if(daily){
@@ -1500,9 +1585,10 @@ box.innerHTML=`<div class="tableTopStats">
  <span>Отмечено <b>${nums.length}</b></span>
  <span>Сумма <b>${tableSum(nums)}</b></span>
  <button type="button" id="tableUnitsOnly" aria-pressed="${tableUnitsOnly}" aria-label="01 — показывать только единицы в таблице" title="Показывать только единицы">01</button>
- ${returnToggle}${archiveToggle}
+ ${returnToggle}${archiveToggle}${chinaToggle}
 </div>`+archiveSection+returnSection+legend+(daily?.header||'')+`<div class="tableGrid" data-layout="${tableLayoutMode}" style="--table-grid-columns:${tableLayoutConfig().columns}">${grid}</div>`+(daily?.history||'')+pairControls+`<div class="tableActions"><button id="tableRandomInfo" class="ghost" type="button">Тиры: ${tableRecentWindow||'5 / 10 / 20'}</button><button id="tableClearAll" type="button">Очистить</button></div>`+`<div class="muted" style="margin-top:8px">${tableLayoutMode>0&&!TABLE_LAYOUTS[tableLayoutMode]?`Т${tableLayoutMode}: схема пока не задана. До добавления новой схемы показана исходная таблица. `:''}Таблица сделана в формате ${tableLayoutConfig().description}. Список тиров свёрнут. Нажмите 5, 10 или 20 либо введите количество — откроются последние тиражи. ЧЁТ / НЕЧЁТ скрывают остальные числа; повторное нажатие показывает все. Нажатие на тираж вставляет его числа в таблицу, повторное нажатие удаляет.</div>`+`<div class="recentModes" style="grid-template-columns:repeat(2,minmax(0,1fr))"><input id="tableCustomWindow" type="number" inputmode="numeric" min="1" step="1" value="${tableRecentWindow||''}" aria-label="Количество тиражей" placeholder="Сколько тиров" style="width:100%;min-width:0;background:#132f49;color:white;border:1px solid #416783;border-radius:10px;padding:10px"/><button type="button" id="tableCustomApply">Показать</button><button type="button" id="tableEvenFilter" aria-pressed="${tableParityFilter==='even'}" class="${tableParityFilter==='even'?'active':''}">ЧЁТ</button><button type="button" id="tableOddFilter" aria-pressed="${tableParityFilter==='odd'}" class="${tableParityFilter==='odd'?'active':''}">НЕЧЁТ</button><button type="button" id="tableReverseDigits" aria-pressed="${tableReverseDigits}" class="${tableReverseDigits?'active':''}" title="Перевернуть цифры только в тиражах">🔁</button><button type="button" id="tableMirrorPairs" aria-pressed="${tableMirrorPairs}" class="${tableMirrorPairs?'active':''}" title="Подсветить зеркальные пары в тиражах">🪞</button></div>`+`<div class="recentModes"><button type="button" class="${tableRecentWindow===5?'active':''}" data-twindow="5">5 тир</button><button type="button" class="${tableRecentWindow===10?'active':''}" data-twindow="10">10 тир</button><button type="button" class="${tableRecentWindow===20?'active':''}" data-twindow="20">20 тир</button></div>`+recentHtml+`<div class="tableOverlap"><b>Совпали — </b>${overlaps.length?overlaps.map(fmt).join(' '):'нет совпадений'}</div>`;
 if(tableLayoutMode===5){bindReturnPanel(box);bindT5Archive(box);}
+if(tableLayoutMode===6)bindChina(box);
 if(daily){
  box.querySelectorAll('[data-day-step]').forEach(button=>{
   button.onclick=()=>{
@@ -1532,7 +1618,7 @@ function renderPick(){$('pickgrid').innerHTML=Array.from({length:80},(_,i)=>i+1)
 function hitCell(h,selectedCount){const prize=prizeForHits(selectedCount,h);if(prize){return `<div class="hitbox"><div class="hits fire"><span class="flame">🔥</span><span>${h}</span></div><div class="prize">Сумма<br>${money(prize)}</div></div>`}const cl=h===0?'z':h>=2?'h':'o';return `<div class="hitbox"><div class="hits ${cl}">${h}</div></div>`}
 function historyBalls(d){return historyOrder==='asc'?[...d.balls].sort((a,b)=>a-b):d.balls}
 function histRow(d,nums){const balls=historyBalls(d);const transitions=historyTransitions&&window.ComboHistoryTransitions?window.ComboHistoryTransitions(d):new Set();return `<div class="hrow"><div class="hcell"><div class="hdraw">${d.draw}</div><div class="hsub">Столб ${drawColumn(d)??'—'}</div><div class="hdate">${d.date} ${d.time}</div></div><div class="hcell">${hitCell(hitsFor(nums,d),nums.length)}</div><div class="hcell drawnums">${balls.map(n=>`<span class="dn ${nums.includes(n)?'hit':''} ${historyMarks.has(n)?'mark':''} ${transitions.has(Number(n))?'transition':''}" data-hn="${n}" role="button" tabindex="0" aria-pressed="${historyMarks.has(n)?'true':'false'}">${fmt(n)}</span>`).join('')}</div></div>`}
-function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=t5supabase121426b">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
+function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=chinaT6-121526a">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
 function bindHistoryOrder(){const transitions=$('historyTransitionsBtn');if(transitions)transitions.onclick=()=>{historyTransitions=!historyTransitions;renderHistory()};document.querySelectorAll('#historyBox [data-history-order]').forEach(b=>b.onclick=()=>{historyOrder=b.dataset.historyOrder;renderHistory()})}
 function markBarHTML(){const a=[...historyMarks].sort((x,y)=>x-y);return `<div class="markHelp">Нажмите на любое число в тираже — это же число подсветится во всех показанных тиражах. Можно отметить несколько.</div>${a.length?`<div class="markBar"><span class="muted">Подсвечено:</span>${a.map(n=>`<span class="markChip">${fmt(n)}</span>`).join('')}<button id="markClear" class="markClear" type="button">Снять всё</button></div>`:''}`}
 function toggleHistoryMark(n){n=Number(n);if(!Number.isInteger(n)||n<1||n>80)return;if(historyMarks.has(n)){historyMarks.delete(n);selected=selected.filter(x=>x!==n);}else{if(!selected.includes(n) && selected.length>=10){alert('Максимум 10 чисел в комбинации');return}historyMarks.add(n);if(!selected.includes(n))selected=[...selected,n];}renderPick();renderHistory();}
@@ -1736,7 +1822,7 @@ function restoreComboUpgradeView(){
 }
 
 async function load(){let d,p,s,pay;try{[d,p,s,pay]=await Promise.all([loadComboHistory(),fetchJSONLive('combo-presets-v1.json'),fetchJSONLive('combo-status-v1.json').catch(()=>null),fetchJSONLive('keno-payouts-v1.json')]);if(!Array.isArray(d)||!d.length)throw new Error('combo-history-v1.json пуст');DRAWS=d.sort((a,b)=>a.draw-b.draw);window.comboM1Refresh?.();window.comboM2Refresh?.();PRESETS=p;PAYOUTS=pay;syncMeta=s;captureT5Archive(DRAWS);}catch(e){$('dbline').textContent='Ошибка загрузки базы';console.error('COMBO DB LOAD',e);window.setTimeout(load,AUTO_REFRESH_MS);return}try{updateDbLine();if(syncMeta?.verification==='archive-restored-2026-10-20')$('dbline').textContent+=' · АРХИВ (ожидает обновления)';updateTableNextDraw();renderGroups();renderCombos();renderPick();
- if(tableLayoutMode===5&&!$('tableDrawer').classList.contains('hidden'))renderTableDrawer(true);}catch(e){console.error('COMBO UI RENDER',e)}startAutoRefresh();notifyComboXray();openIntervalHistory();restoreComboUpgradeView();}
+ if((tableLayoutMode===5||tableLayoutMode===6)&&!$('tableDrawer').classList.contains('hidden'))renderTableDrawer(true);}catch(e){console.error('COMBO UI RENDER',e)}startAutoRefresh();notifyComboXray();openIntervalHistory();restoreComboUpgradeView();}
 
 document.querySelectorAll('.nav[data-sec]').forEach(b=>b.onclick=()=>{closeSavedDrawer();closeTableDrawer();switchSec(b.dataset.sec)});
 $('anyParams').innerHTML=paramsHTML('anyP');bindParams(document);renderFields('anyP');$('checkAny').onclick=()=>runCheck(selected,'Любая комба');$('refreshBtn').onclick=forceUpdate;
@@ -1750,13 +1836,13 @@ if($('closeTableDrawer'))$('closeTableDrawer').onclick=closeTableDrawer;
 if($('tableActiveBtn'))$('tableActiveBtn').onclick=toggleTableHighlight;
 if($('tableOrderBtn'))$('tableOrderBtn').onclick=toggleTableRecentOrder;
 loadSavedAnyCombos();renderSavedCombos();renderPick();syncTableHeadButtons();load();
-if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=t5supabase121426b',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
+if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=chinaT6-121526a',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
 </script>
-<script src="m1-concentration-v1.js?v=t5supabase121426b"></script>
-<script src="m2-row-matrix-v1.js?v=t5supabase121426b"></script>
-<script src="combo-table-lock-v1.js?v=t5supabase121426b"></script>
-<script src="combo-search-v1.js?v=t5supabase121426b"></script>
-<script src="combo-max-details-v1.js?v=t5supabase121426b"></script>
+<script src="m1-concentration-v1.js?v=chinaT6-121526a"></script>
+<script src="m2-row-matrix-v1.js?v=chinaT6-121526a"></script>
+<script src="combo-table-lock-v1.js?v=chinaT6-121526a"></script>
+<script src="combo-search-v1.js?v=chinaT6-121526a"></script>
+<script src="combo-max-details-v1.js?v=chinaT6-121526a"></script>
 <script id="comboAutoUpdate">
 (()=>{
  const current=document.querySelector('meta[name="app-build"]')?.content||'';
