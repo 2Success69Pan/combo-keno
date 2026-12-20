@@ -48,25 +48,62 @@ window.comboT7=(()=>{
   }).join('');
   return '<section><h2>АРХИВ Т7 · записей '+total+'</h2>'+sizes()+'<p>Загружено '+rows.length+' · проверено '+checked+' тиражей. Только следующий тираж. Поздние и восстановленные записи исключены.</p><div class="sep"></div>Полное совпадение №1 — '+main+'<br>Хотя бы один из пяти — '+full+'<p>С выплатой '+paid+' из '+checked*5+' вариантов. Условно по 100 ₽ за вариант.</p>'+(PAYOUTS?.combination?.[size]?'<p>Только №1 · выплаты '+money(firstGross)+' · итог '+signedMoney(firstGross-checked*100)+'</p><p>Все пять · выплаты '+money(gross)+' · итог '+signedMoney(gross-checked*500)+'</p>':'<p>Нет тарифа</p>')+html+(rows.length<total?btn('Ещё 30','more'):'')+'</section>'
  }
+ function live(x,end){
+  return x&&x.origin===end&&!x.fact&&!late(x)&&Date.now()<Date.parse(x.forecast.deadline)
+ }
+ let variant=0,liveTarget=0,expiry;
+ function forecastLines(x,end){
+  if(!live(x,end))return '<section><h2>Ожидаем новый прогноз</h2><p>Прошедшие тиражи доступны в разделе «АРХ».</p></section>';
+  if(liveTarget!==x.target){variant=0;focus=0;liveTarget=x.target}
+  const v=x.forecast.variants[variant],q=v.picks[size-1], [column,u,w]=v.lines;
+  let html='<section class="next"><div class="row"><h2>Прогноз №'+x.target+'</h2><b class="green">'+(variant||size!==3?'Вариант №'+(variant+1):'№1 · основной')+'</b></div>'+nums(q,q)+'<p>Шаг +'+v.step+' · источник №'+v.source+'</p></section>';
+  html+='<div class="steps">'+x.forecast.variants.map((v,i)=>btn('№'+(i+1)+'<small>+'+v.step+'</small>','variant'+i,i===variant)).join('')+'</div>';
+  html+='<div class="row"><b class="cyan">Столб '+column+' · строки '+u+', '+w+'</b><label>Чисел <select id="sizes" class="mini">'+seq(10).map(i=>'<option '+(size===i?'selected':'')+'>'+i+'</option>').join('')+'</select></label></div>';
+  html+='<div class="grid"><span class="head">№</span>';
+  for(const j of seq(10))html+='<span class="head '+(column===j?'on':'')+'">'+j+'</span>';
+  for(const i of seq(8)){
+   const stripe=i===u||i===w;
+   html+='<span class="head '+(stripe?'on':'')+'">'+i+'</span>';
+   for(const j of seq(10)){
+    const n=(i-1)*10+j;
+    html+='<button type="button" class="'+(q.includes(n)?'chosen':stripe||j===column?'stripe':'')+'" data-a="num'+n+'">'+pad(n)+'</button>'
+   }
+  }
+  html+='</div><p><b class="green">Зелёные числа — прогноз.</b> Синим показаны линии для отбора.</p>';
+  if(focus)html+='<p class="gold">'+pad(focus)+(q.includes(focus)?' входит в вариант':' вне варианта')+' №'+(variant+1)+'</p>';
+  return html+'<p class="hint">Сохранено '+clock(x.created_at)+' МСК. Проверка после тиража — в АРХ.</p>'+btn('Разобрать прошлый тираж','history')
+ }
  function render(){
   const open=Array.from(root.querySelectorAll('details[open]')).map(x=>x.id);
   const end=Number(DRAWS.at(-1)?.draw||0),t=past||end;
   const get=n=>{const d=DRAWS[t5ArchiveLowerBound(DRAWS,n)];return d?.draw==n?d.balls.map(Number):[]};
   const common=(n,j)=>get(n).filter(x=>get(n-j).includes(x));
+  host.toggleAttribute('data-history',tab===1||tab===3||(tab===2&&!!past));
+  clearTimeout(expiry);
+  if((tab===0||tab===2&&!past)&&live(rows[0],end)){
+   expiry=setTimeout(()=>{if(host?.isConnected){render();refresh(true)}},Math.max(1,Date.parse(rows[0].forecast.deadline)-Date.now()+50))
+  }
   let html='<div class="row"><h2>Т7 · 30 шагов</h2>'+btn('Обновить','refresh')+'</div><nav>'+['Расчёт','Шаги','Линии','АРХ'].map((n,i)=>btn(n,'tab'+i,tab===i)).join('')+'</nav>';
   if(error)html+='<p class="gold">Нет связи с Supabase. Доступны только загруженные данные.</p>';
   if(!loaded&&!error)html+='<p>Загружаем архив…</p>';
   if(tab===0){
    const x=rows[0];
-   if(x&&x.origin===end&&!x.fact&&!late(x)&&Date.now()<Date.parse(x.forecast.deadline)){
+   if(live(x,end)){
     const v=x.forecast.variants[0];
     html+='<section><div class="row"><h2>На №'+x.target+'</h2><b class="green">Авто · №1</b></div>'+nums(v.picks[2])+'<p class="hint">Основная тройка · шаг +'+v.step+' · из №'+v.source+'</p><p>Записано '+clock(x.created_at)+' МСК</p></section><section><h2>Пять вариантов · размер</h2>'+sizes()+list(x)+'</section>'
    }else if(loaded)html+='<section><h2>'+(x&&x.origin>end?'Обновляется база тиражей':'Ожидаем новый расчёт')+'</h2><p>Последняя запись '+(x?'на №'+x.target:'ещё не создана')+'. '+(x?'Смотрите АРХ для проверки.':'')+'</p></section>';
    html+='<p class="hint">Каждый тираж фиксируются пять вариантов для каждого размера от 1 до 10. №1 выбирается до розыгрыша. Это расчёты без покупки билетов.</p>'
   }
   if(tab===3)html+=archive();
-  if(tab===1||tab===2){
-   html+='<div class="row"><b>№'+t+'</b>'+(past?btn('Последний','latest'):'')+'<select id="step" class="mini" aria-label="Шаг">'+seq(30).map(i=>'<option value="'+i+'" '+(i===k?'selected':'')+'>Шаг +'+i+'</option>').join('')+'</select></div>';
+  if(tab===2&&!past)html+=forecastLines(rows[0],end);
+  if(tab===1||(tab===2&&past)){
+   html+='<div class="row"><b class="gold">'+(tab===1?'История возвратов':'Проверка · факт №'+t)+'</b>'+btn('К прогнозу','tab2')+'</div>';
+   const old=rows.find(x=>x.target===t)?.forecast.variants.find(v=>v.step===k);
+   if(tab===2&&old){
+    const q=old.picks[size-1],fact=get(t);
+    html+='<section><b>Было предложено · '+matches(q,fact)+'/'+size+'</b>'+nums(q,fact)+'<p>Зелёным в списке отмечены попадания.</p></section>'
+   }
+   html+='<div class="row"><b>'+(tab===2?'Из №'+(t-k):'Факт №'+t)+'</b>'+(past&&past!==end?btn('Последний','latest'):'')+'<select id="step" class="mini" aria-label="Шаг">'+seq(30).map(i=>'<option value="'+i+'" '+(i===k?'selected':'')+'>Шаг +'+i+'</option>').join('')+'</select></div>';
    const g=common(t,k);
    if(tab===1){
     const block=Math.floor((k-1)/10);
@@ -90,7 +127,7 @@ window.comboT7=(()=>{
    }
    html+='<section><b>№'+(t-k)+' → '+t+' · '+g.length+'/20</b>'+nums(g,tab===2?g.filter(n=>col(n)===c||rs.includes(row(n))):g)+'<p class="hint">Порядок выпадения'+(tab===2?' · зелёным на линиях':'')+'</p></section>'
   }
-  root.innerHTML='<style>'+css+'</style><main>'+html+'</main>';
+  root.innerHTML='<style>'+css+'.next{border-color:#59da99;margin:0}.next .line{margin:10px 0}.next .ball.yes,.grid .chosen{background:#75efab;color:#052d23;font-weight:800}.next .ball.yes{width:42px;height:36px;font-size:20px}.steps small{display:block;color:#b8d5e8}.grid .head.on{background:#216b85}</style><main>'+html+'</main>';
   for(const id of open){let el=root.getElementById(id);if(el)el.open=true}
  }
  function click(e){
@@ -98,10 +135,12 @@ window.comboT7=(()=>{
   const [n,j]=(a.match(/\d+/g)||[]).map(Number);
   focus=0;
   switch(a.replace(/[\d-]/g,'')){
-   case 'tab':tab=n;past=0;if(n===0||n===3)refresh();break;
+   case 'tab':tab=n;past=0;variant=0;if(n!==1)refresh();break;
+   case 'history':past=Number(DRAWS.at(-1).draw);break;
+   case 'variant':variant=n;break;
    case 'refresh':last=0;refresh(true);break;
    case 'more':limit+=30;refresh(true);break;
-   case 'latest':past=0;break;
+   case 'latest':past=Number(DRAWS.at(-1).draw);break;
    case 'step':k=n;break;
    case 'size':size=n;break;
    case 'depth':depth=n;break;
@@ -113,7 +152,9 @@ window.comboT7=(()=>{
     const x=rows.find(x=>x.origin===n),v=x.forecast.variants.find(v=>v.step===j);
     [c,...rs]=v.lines;k=j;
     if(x.fact&&x.target<=DRAWS.at(-1).draw){past=x.target;tab=2}
-    else{root.getElementById('from')?.remove();root.querySelector('main').insertAdjacentHTML('afterbegin','<section id="from"><b>Источник №'+v.source+' · шаг +'+k+'</b>'+nums(v.pool,v.picks[size-1])+'<p>Первые 10 кандидатов. Зелёным отмечен выбор. Факта ещё нет.</p></section>');root.getElementById('from').scrollIntoView({block:'nearest'});return}break
+    else if(live(x,Number(DRAWS.at(-1).draw))){past=0;tab=2;liveTarget=x.target;variant=x.forecast.variants.indexOf(v)}
+    else{tab=3;past=0;refresh(true)}break
+
    }
    case 'auto':{
     const t=past||DRAWS.at(-1).draw;
@@ -126,12 +167,13 @@ window.comboT7=(()=>{
     }break
    }
   }
-  render();if(a.startsWith('view')||a.startsWith('cell'))host.scrollIntoView({block:'start'})
+  render();if(a.startsWith('view')||a.startsWith('cell')||a==='tab2'||a==='history')host.scrollIntoView({block:'start'})
  }
  function mount(box){
-  if(!host||host.parentElement!==box){host=document.createElement('div');host.id='comboT7';box.replaceChildren(host);root=host.attachShadow({mode:'open'});root.addEventListener('click',click);root.addEventListener('change',e=>{if(e.target.id==='step'){k=+e.target.value;focus=0}else size=+e.target.value;render()})}
+  if(tab===2&&$('tableDrawer')?.classList.contains('hidden')){past=0;variant=0;focus=0}
+  if(!host||host.parentElement!==box){past=0;variant=0;host=document.createElement('div');host.id='comboT7';box.replaceChildren(host);root=host.attachShadow({mode:'open'});root.addEventListener('click',click);root.addEventListener('change',e=>{if(e.target.id==='step'){k=+e.target.value;focus=0}else size=+e.target.value;render()})}
   render();refresh()
  }
- setInterval(()=>{if(!document.hidden&&active()){if(rows[0]&&Date.now()>=Date.parse(rows[0].forecast.deadline)&&tab===0)render();refresh()}},15000);
+ setInterval(()=>{if(!document.hidden&&active()){refresh()}},15000);
  return {mount}
 })();
