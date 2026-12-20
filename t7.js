@@ -90,8 +90,8 @@ window.comboT7=(()=>{
  .compare .numbers .added{color:#b0ecff;background:#195575}
  .compare .numbers .winner{box-shadow:inset 0 -3px #ffd17b}
  .compare .absent summary{padding:8px 0;color:#b1c9dd;font-size:13px}
- .compare .absent summary:before{content:"▸ "}
- .compare .absent[open] summary:before{content:"▾ "}
+ .compare .absent .hideList,.compare .absent[open] .showList{display:none}
+ .compare .absent[open] .hideList{display:inline}
  `;
  function comparison(t,k,g,highlights){
   const pair=[t-k,t].map(n=>DRAWS[t5ArchiveLowerBound(DRAWS,n)]);
@@ -103,7 +103,7 @@ window.comboT7=(()=>{
    const head='<div class="meta"><span>'+stamp+'</span><b class="gold">Столб '+win+'</b></div>';
    const cells=balls.map((n,j)=>'<span title="М'+(j+1)+'" class="'+(g.includes(n)?'both':i?'added':'lost')+(col(n)===win?' winner':'')+'">'+pad(n)+'</span>').join('');
    const rest=seq(80).filter(n=>!balls.includes(n));
-   const extra='<details class="absent" id="abs'+d.draw+'"><summary>Не выпали в №'+d.draw+' · '+rest.length+'</summary><div class="numbers">'+rest.map(n=>'<span>'+pad(n)+'</span>').join('')+'</div></details>';
+   const extra='<details class="absent" id="abs'+d.draw+'"><summary><span class="showList">Показать '+rest.length+' невыпавших чисел ▼</span><span class="hideList">Скрыть '+rest.length+' невыпавших чисел ▲</span></summary><div class="numbers">'+rest.map(n=>'<span>'+pad(n)+'</span>').join('')+'</div></details>';
    return {stamp,win,body:'<article><b>'+title+' №'+d.draw+'</b>'+head+'<p>Чётных '+even+' · нечётных '+(20-even)+'</p><div class="numbers">'+cells+'</div><p><b class="green">Общие '+g.length+'</b> · <b style="color:'+(i?'#b0ecff':'#ffb6ab')+'">'+(i?'Новые ':'Не перешли ')+(20-g.length)+'</b></p>'+extra+'</article>'}
   });
   return '<section class="compare"><details id="t7Pair"><summary><div class="row"><b>№'+(t-k)+' → №'+t+'</b><b class="green">'+g.length+'/20</b></div>'+cards.map((v,i)=>'<div class="meta"><b>№'+pair[i].draw+'</b>'+'<span>'+v.stamp+'</span><b class="gold">Столб '+v.win+'</b>'+'</div>').join('')+(g.length?nums(g,highlights):'<p>Совпадений нет</p>')+(highlights!==g?'<p>Зелёным в сводке — возвраты на линиях</p>':'')+'<span class="toggle"></span></summary><p class="hint">Порядок выпадения слева направо. Жёлтая черта отмечает числа победившего столба.</p>'+cards.map(v=>v.body).join('')+'</details></section>'
