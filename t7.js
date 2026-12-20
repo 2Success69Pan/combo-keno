@@ -73,6 +73,41 @@ window.comboT7=(()=>{
   if(focus)html+='<p class="gold">'+pad(focus)+(q.includes(focus)?' входит в вариант':' вне варианта')+' №'+(variant+1)+'</p>';
   return html+'<p class="hint">Сохранено '+clock(x.created_at)+' МСК. Проверка после тиража — в АРХ.</p>'+btn('Разобрать прошлый тираж','history')
  }
+ const pairCss=`
+ .compare{padding:10px}
+ .compare details{border:0;margin:0;padding:0}
+ .compare summary{list-style:none;cursor:pointer}
+ .compare summary::-webkit-details-marker{display:none}
+ .compare .meta{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;margin:5px 0;font-size:13px;color:#c3d9eb}
+ .compare .toggle{display:block;color:#89ddff;font-weight:700;padding-top:10px}
+ .compare .toggle:after{content:"Открыть оба тиража ▾"}
+ .compare details[open] .toggle:after{content:"Свернуть тиражи ▴"}
+ .compare article{margin-top:12px;padding-top:12px;border-top:1px solid #335571}
+ .compare .numbers{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px 2px;margin:9px 0}
+ .compare .numbers span{background:#203e56;border-radius:5px;text-align:center;padding:6px 0;font-size:clamp(12px,3.55vw,16px);font-weight:bold}
+ .compare .numbers .both{background:#226449;color:#a6ffd0}
+ .compare .numbers .lost{color:#ffb6ab;background:#50313b}
+ .compare .numbers .added{color:#b0ecff;background:#195575}
+ .compare .numbers .winner{box-shadow:inset 0 -3px #ffd17b}
+ .compare .absent summary{padding:8px 0;color:#b1c9dd;font-size:13px}
+ .compare .absent summary:before{content:"▸ "}
+ .compare .absent[open] summary:before{content:"▾ "}
+ `;
+ function comparison(t,k,g,highlights){
+  const pair=[t-k,t].map(n=>DRAWS[t5ArchiveLowerBound(DRAWS,n)]);
+  if(pair.some((d,i)=>Number(d?.draw)!==[t-k,t][i]||d.balls?.length!==20))return '<section>Нет полного архива для этой пары.</section>';
+  const cards=pair.map((d,i)=>{
+   const balls=d.balls.map(Number),win=drawColumn(d),even=balls.filter(n=>n%2===0).length;
+   const stamp=String(d.date).replace(/[^0-9.]/g,'')+' · '+String(d.time).replace(/[^0-9:]/g,'');
+   const title=i?'Целевой':'Исходный';
+   const head='<div class="meta"><span>'+stamp+'</span><b class="gold">Столб '+win+'</b></div>';
+   const cells=balls.map((n,j)=>'<span title="М'+(j+1)+'" class="'+(g.includes(n)?'both':i?'added':'lost')+(col(n)===win?' winner':'')+'">'+pad(n)+'</span>').join('');
+   const rest=seq(80).filter(n=>!balls.includes(n));
+   const extra='<details class="absent" id="abs'+d.draw+'"><summary>Не выпали в №'+d.draw+' · '+rest.length+'</summary><div class="numbers">'+rest.map(n=>'<span>'+pad(n)+'</span>').join('')+'</div></details>';
+   return {stamp,win,body:'<article><b>'+title+' №'+d.draw+'</b>'+head+'<p>Чётных '+even+' · нечётных '+(20-even)+'</p><div class="numbers">'+cells+'</div><p><b class="green">Общие '+g.length+'</b> · <b style="color:'+(i?'#b0ecff':'#ffb6ab')+'">'+(i?'Новые ':'Не перешли ')+(20-g.length)+'</b></p>'+extra+'</article>'}
+  });
+  return '<section class="compare"><details id="t7Pair"><summary><div class="row"><b>№'+(t-k)+' → №'+t+'</b><b class="green">'+g.length+'/20</b></div>'+cards.map((v,i)=>'<div class="meta"><b>№'+pair[i].draw+'</b>'+'<span>'+v.stamp+'</span><b class="gold">Столб '+v.win+'</b>'+'</div>').join('')+(g.length?nums(g,highlights):'<p>Совпадений нет</p>')+(highlights!==g?'<p>Зелёным в сводке — возвраты на линиях</p>':'')+'<span class="toggle"></span></summary><p class="hint">Порядок выпадения слева направо. Жёлтая черта отмечает числа победившего столба.</p>'+cards.map(v=>v.body).join('')+'</details></section>'
+ }
  function render(){
   const open=Array.from(root.querySelectorAll('details[open]')).map(x=>x.id);
   const end=Number(DRAWS.at(-1)?.draw||0),t=past||end;
@@ -125,12 +160,13 @@ window.comboT7=(()=>{
     html+='</div><p>Синие линии · жёлтые пересечения · зелёные возвраты. Нажмите номер строки или столба. Ручной выбор не меняет архив.</p>';
     if(focus)html+='<p class="gold">'+pad(focus)+' · '+[t-k,t].map(n=>'№'+n+' '+(get(n).includes(focus)?'М'+(get(n).indexOf(focus)+1):'—')).join(' · ')+'</p>';
    }
-   html+='<section><b>№'+(t-k)+' → '+t+' · '+g.length+'/20</b>'+nums(g,tab===2?g.filter(n=>col(n)===c||rs.includes(row(n))):g)+'<p class="hint">Порядок выпадения'+(tab===2?' · зелёным на линиях':'')+'</p></section>'
+   html+=comparison(t,k,g,tab===2?g.filter(n=>col(n)===c||rs.includes(row(n))):g)
   }
-  root.innerHTML='<style>'+css+'.next{border-color:#59da99;margin:0}.next .line{margin:10px 0}.next .ball.yes,.grid .chosen{background:#75efab;color:#052d23;font-weight:800}.next .ball.yes{width:42px;height:36px;font-size:20px}.steps small{display:block;color:#b8d5e8}.grid .head.on{background:#216b85}</style><main>'+html+'</main>';
+  root.innerHTML='<style>'+css+pairCss+'.next{border-color:#59da99;margin:0}.next .line{margin:10px 0}.next .ball.yes,.grid .chosen{background:#75efab;color:#052d23;font-weight:800}.next .ball.yes{width:42px;height:36px;font-size:20px}.steps small{display:block;color:#b8d5e8}.grid .head.on{background:#216b85}</style><main>'+html+'</main>';
   for(const id of open){let el=root.getElementById(id);if(el)el.open=true}
  }
  function click(e){
+  if(e.target.closest('#t7Pair > summary')){const panel=root.getElementById('t7Pair');requestAnimationFrame(()=>{if(panel.open&&panel.getBoundingClientRect().top>innerHeight*.32)panel.scrollIntoView({block:'start'})});return}
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
   const [n,j]=(a.match(/\d+/g)||[]).map(Number);
   focus=0;
