@@ -3,7 +3,7 @@
 const ID='m2RowsPanel',KEY='combo-m2-rows-v1';
 const q=id=>document.getElementById(id);
 const settings=(()=>{try{return JSON.parse(sessionStorage.getItem(KEY)||'{}')||{}}catch{return {}}})();
-const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,winnerOnly:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,mirrorOnly:false,unitsOnly:false,act:false,actDigits:[],checkMode:false,checks:[],rowMode:false,selectedRows:[]},settings);
+const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,winnerOnly:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,mirrorOnly:false,unitsOnly:false,act:false,onlySelected:false,actDigits:[],checkMode:false,checks:[],rowMode:false,selectedRows:[]},settings);
 const selectedRows=new Set(st.rowMode&&Array.isArray(st.selectedRows)?st.selectedRows.filter(n=>Number.isInteger(n)&&n>=1&&n<=8):[]);
 const marks=new Set(Array.isArray(st.marks)?st.marks:[]);
 const checks=new Set(Array.isArray(st.checks)?st.checks.filter(k=>typeof k==='string'&&/^\d+:[1-8]$/.test(k)):[]);
@@ -22,6 +22,8 @@ const actDigits=new Set(Array.isArray(st.actDigits)?st.actDigits.map(Number).fil
 const hiddenDigits=new Set(st.unitsOnly&&Array.isArray(st.hiddenDigits)?st.hiddenDigits.filter(n=>Number.isInteger(n)&&n>=0&&n<=9):[]);
 if(!st.unitsOnly)st.act=false;
  if(!st.mirror)st.mirrorOnly=false;
+const canFilter=()=>st.unitsOnly&&st.act&&actDigits.size>0&&(!st.rowMode||selectedRows.size>0);
+if(!canFilter())st.onlySelected=false;
 const save=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({...st,selectedRows:[...selectedRows],hiddenDigits:[...hiddenDigits],marks:[...marks],checks:[...checks],perDraw:[...visibleRows],order:[...orderedRows],actDigits:[...actDigits]}))}catch(e){}};
 const esc=t=>String(t??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const valid=d=>d&&Number.isSafeInteger(Number(d.draw))&&Array.isArray(d.balls)&&d.balls.length===20&&d.balls.every(n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=80)&&new Set(d.balls.map(Number)).size===20;
@@ -67,7 +69,9 @@ function markup(){
  const filter='<div class="m2-toolbar m2-filters"><span class="m2-caption">Чисел в строке</span>'+[0,1,2,3,4,'all'].map(n=>btn('filter',n==='all'?'ВСЕ':n===4?'4+':n,st.filter===n,'data-value="'+n+'"')).join('')+
  btn('rows','СТР',st.rowMode,'title="Выбор строк по заголовкам стр1–стр8" aria-label="Выбор строк"')+
  btn('check','✔',st.checkMode,'title="Ручные галочки: нажмите на любую клетку, повторно — убрать" aria-label="Режим ручных галочек"')+'</div>';
- const sliders='<div class="m2-sliders"><label>Пустые строки <input id="m2Empty" type="range" min="0" max="10" value="'+st.empty+'"><output>'+st.empty+'</output></label><label>Сократить частоту <input id="m2Reduce" type="range" min="0" max="20" value="'+st.reduce+'"><output>'+st.reduce+'</output></label><span class="m2-act-tools">'+btn('act','АКТ',st.unitsOnly&&st.act,st.unitsOnly?'title="Нажмите на цифру для подсветки повторений. При включённой СТР подсветка действует только в выбранных строках."':'disabled title="Сначала включите 01"')+btn('units','01',st.unitsOnly,'title="Скрыть десятки / вернуть полные числа" aria-label="Показывать только единицы"')+'</span></div>';
+ const sliders='<div class="m2-sliders"><label>Пустые строки <input id="m2Empty" type="range" min="0" max="10" value="'+st.empty+'"><output>'+st.empty+'</output></label><label>Сократить частоту <input id="m2Reduce" type="range" min="0" max="20" value="'+st.reduce+'"><output>'+st.reduce+'</output></label><span class="m2-act-tools">'+
+ btn('only-selected','R 01',st.onlySelected,'title="Только выделенные цифры 01" aria-label="R 01 — только выбранные цифры"'+(canFilter()?'':' disabled'))+
+ btn('act','АКТ',st.unitsOnly&&st.act,st.unitsOnly?'title="Нажмите на цифру для подсветки повторений. При включённой СТР подсветка действует только в выбранных строках."':'disabled title="Сначала включите 01"')+btn('units','01',st.unitsOnly,'title="Скрыть десятки / вернуть полные числа" aria-label="Показывать только единицы"')+'</span></div>';
  const fmax=Math.max(1,...freq.slice(1));
  const headers=Array.from({length:8},(_,i)=>{
   const row=i+1;
@@ -90,6 +94,7 @@ function markup(){
    const filtered=st.filter!=='all'&&selectedOccupancy(occupied)?' occupancy':'';
    const actEnabled=st.unitsOnly&&st.act&&(!st.rowMode||selectedRows.has(k));
    const list=numbers.filter(n=>
+    (!st.onlySelected||(actEnabled&&actDigits.has(n%10)))&&
     (!st.winnerOnly||inWinningColumn(n))&&show(n)&&
     (!st.unitsOnly||!hiddenDigits.has(n%10))&&
     (!st.mirror||!st.mirrorOnly||mirrors.has(n))
@@ -126,6 +131,7 @@ function markup(){
 }
 function persistRender(preserve=true){
  const root=q(ID),scroll=root?.querySelector('.m2-scroll'),left=scroll?.scrollLeft||0,top=window.scrollY;
+ if(!canFilter())st.onlySelected=false;
  save();markup();
  if(preserve){const next=root?.querySelector('.m2-scroll');if(next)next.scrollLeft=left;/* never scroll page to top */}
 }
@@ -165,6 +171,8 @@ document.addEventListener('click',e=>{
   const digit=Number(digitNode.dataset.m2ActDigit);
   if(Number.isInteger(digit)&&digit>=0&&digit<=9){
    if(actDigits.has(digit))actDigits.delete(digit);else actDigits.add(digit);
+   if(st.onlySelected){persistRender();return}
+   root.querySelector('[data-m2="only-selected"]').disabled=!canFilter();
    root.querySelectorAll('[data-m2-act-digit]').forEach(node=>{
     const matched=actDigits.has(Number(node.dataset.m2ActDigit));
     node.classList.toggle('m2-act-match',matched);
@@ -208,6 +216,7 @@ document.addEventListener('click',e=>{
   return;
  }
  if(act==='check')st.checkMode=!st.checkMode;
+ if(act==='only-selected'&&canFilter())st.onlySelected=!st.onlySelected;
  if(act==='units'){
   st.unitsOnly=!st.unitsOnly;
   if(!st.unitsOnly){st.act=false;actDigits.clear();hiddenDigits.clear()}
@@ -298,10 +307,10 @@ const style=document.createElement('style');style.id='m2RowsStyle';style.textCon
  '#m2RowsPanel .m2-sliders{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:5px 0;align-items:center}',
  '#m2RowsPanel .m2-sliders label{grid-column:1}',
  '#m2RowsPanel .m2-sliders .m2-act-tools{grid-column:2;grid-row:1 / span 2;display:flex;align-items:center;gap:5px;align-self:center}',
- '#m2RowsPanel .m2-sliders .m2-act-tools button{min-width:43px;min-height:40px;padding:5px;border:1px solid #416480;border-radius:8px;background:#173851;color:#eef7ff;font-weight:800;font-size:13px}',
+ '#m2RowsPanel .m2-sliders .m2-act-tools button{white-space:nowrap;min-width:43px;min-height:40px;padding:5px;border:1px solid #416480;border-radius:8px;background:#173851;color:#eef7ff;font-weight:800;font-size:13px}',
  '#m2RowsPanel .m2-sliders .m2-act-tools button:disabled{opacity:.55;cursor:not-allowed}',
  '#m2RowsPanel .m2-sliders label{display:flex;align-items:center;gap:5px;font-size:11px}',
- '#m2RowsPanel input[type=range]{width:92px;accent-color:#b66af4}',
+ '#m2RowsPanel input[type=range]{width:92px;min-width:0;flex:0 1 92px;accent-color:#b66af4}',
  '#m2RowsPanel .m2-info{font-size:10px;color:#b4cddd;margin:6px 0}',
  '#m2RowsPanel .m2-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}',
  '#m2RowsPanel .m2-table{border-collapse:collapse;width:100%;min-width:0;table-layout:fixed;font-size:clamp(8px,2.2vw,11px)}',
