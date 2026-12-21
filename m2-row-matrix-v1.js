@@ -3,7 +3,7 @@
 const ID='m2RowsPanel',KEY='combo-m2-rows-v1';
 const q=id=>document.getElementById(id);
 const settings=(()=>{try{return JSON.parse(sessionStorage.getItem(KEY)||'{}')||{}}catch{return {}}})();
-const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,winnerOnly:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,mirrorOnly:false,unitsOnly:false,act:false,onlySelected:false,actDigits:[],checkMode:false,checks:[],rowMode:false,selectedRows:[]},settings);
+const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,winnerOnly:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,mirrorOnly:false,unitsOnly:false,act:false,onlySelected:false,checkMode:false,checks:[],rowMode:false,selectedRows:[]},settings);
 const selectedRows=new Set(st.rowMode&&Array.isArray(st.selectedRows)?st.selectedRows.filter(n=>Number.isInteger(n)&&n>=1&&n<=8):[]);
 const marks=new Set(Array.isArray(st.marks)?st.marks:[]);
 const checks=new Set(Array.isArray(st.checks)?st.checks.filter(k=>typeof k==='string'&&/^\d+:[1-8]$/.test(k)):[]);
@@ -18,13 +18,23 @@ function toggleCheck(cell){
 }
 const visibleRows=new Set(Array.isArray(st.perDraw)?st.perDraw.map(Number):[]);
 const orderedRows=new Set(Array.isArray(st.order)?st.order.map(Number):[]);
-const actDigits=new Set(Array.isArray(st.actDigits)?st.actDigits.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=9):[]);
+// Keep exact identities across both views. Older sessions stored only endings.
+const actNumbers=new Set(Array.isArray(st.actNumbers)?st.actNumbers.filter(n=>Number.isInteger(n)&&n>=1&&n<=80):[]);
+function setEnding(digit,selected){
+ for(let n=digit||10;n<=80;n+=10){
+  if(selected)actNumbers.add(n);else actNumbers.delete(n);
+ }
+}
+if(!Array.isArray(st.actNumbers)&&st.act&&Array.isArray(st.actDigits)){
+ for(const d of st.actDigits)if(Number.isInteger(d)&&d>=0&&d<=9)setEnding(d,true);
+}
+delete st.actDigits;
 const hiddenDigits=new Set(st.unitsOnly&&Array.isArray(st.hiddenDigits)?st.hiddenDigits.filter(n=>Number.isInteger(n)&&n>=0&&n<=9):[]);
-if(!st.unitsOnly)st.act=false;
+
  if(!st.mirror)st.mirrorOnly=false;
-const canFilter=()=>st.unitsOnly&&st.act&&actDigits.size>0&&(!st.rowMode||selectedRows.size>0);
+const canFilter=()=>st.act&&actNumbers.size>0&&(!st.rowMode||selectedRows.size>0);
 if(!canFilter())st.onlySelected=false;
-const save=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({...st,selectedRows:[...selectedRows],hiddenDigits:[...hiddenDigits],marks:[...marks],checks:[...checks],perDraw:[...visibleRows],order:[...orderedRows],actDigits:[...actDigits]}))}catch(e){}};
+const save=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({...st,selectedRows:[...selectedRows],hiddenDigits:[...hiddenDigits],marks:[...marks],checks:[...checks],perDraw:[...visibleRows],order:[...orderedRows],actNumbers:[...actNumbers]}))}catch(e){}};
 const esc=t=>String(t??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const valid=d=>d&&Number.isSafeInteger(Number(d.draw))&&Array.isArray(d.balls)&&d.balls.length===20&&d.balls.every(n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=80)&&new Set(d.balls.map(Number)).size===20;
 const rowOf=n=>Math.floor((Number(n)-1)/10)+1;
@@ -70,8 +80,8 @@ function markup(){
  btn('rows','СТР',st.rowMode,'title="Выбор строк по заголовкам стр1–стр8" aria-label="Выбор строк"')+
  btn('check','✔',st.checkMode,'title="Ручные галочки: нажмите на любую клетку, повторно — убрать" aria-label="Режим ручных галочек"')+'</div>';
  const sliders='<div class="m2-sliders"><label>Пустые строки <input id="m2Empty" type="range" min="0" max="10" value="'+st.empty+'"><output>'+st.empty+'</output></label><label>Сократить частоту <input id="m2Reduce" type="range" min="0" max="20" value="'+st.reduce+'"><output>'+st.reduce+'</output></label><span class="m2-act-tools">'+
- btn('only-selected','R 01',st.onlySelected,'title="Только выделенные цифры 01" aria-label="R 01 — только выбранные цифры"'+(canFilter()?'':' disabled'))+
- btn('act','АКТ',st.unitsOnly&&st.act,st.unitsOnly?'title="Нажмите на цифру для подсветки повторений. При включённой СТР подсветка действует только в выбранных строках."':'disabled title="Сначала включите 01"')+btn('units','01',st.unitsOnly,'title="Скрыть десятки / вернуть полные числа" aria-label="Показывать только единицы"')+'</span></div>';
+ btn('only-selected','R 01',st.onlySelected,'title="Только выделенные числа" aria-label="R 01 — только выбранные числа"'+(canFilter()?'':' disabled'))+
+ btn('act','АКТ',st.act,st.unitsOnly?'title="Выделять по последней цифре"':'title="Выделять точные числа от 01 до 80"')+btn('units','01',st.unitsOnly,'title="Скрыть десятки / вернуть полные числа" aria-label="Показывать только единицы"')+'</span></div>';
  const fmax=Math.max(1,...freq.slice(1));
  const headers=Array.from({length:8},(_,i)=>{
   const row=i+1;
@@ -92,9 +102,9 @@ function markup(){
    const trail=!winRow&&winIndex[k]>=0&&(st.reverse?i<winIndex[k]:i>winIndex[k]);
    const color=marks.has(d.draw+':'+k)?' marked':isLast?' latest':winRow?' past':trail?' trail':'';
    const filtered=st.filter!=='all'&&selectedOccupancy(occupied)?' occupancy':'';
-   const actEnabled=st.unitsOnly&&st.act&&(!st.rowMode||selectedRows.has(k));
+   const actEnabled=st.act&&(!st.rowMode||selectedRows.has(k));
    const list=numbers.filter(n=>
-    (!st.onlySelected||(actEnabled&&actDigits.has(n%10)))&&
+    (!st.onlySelected||(actEnabled&&actNumbers.has(n)))&&
     (!st.winnerOnly||inWinningColumn(n))&&show(n)&&
     (!st.unitsOnly||!hiddenDigits.has(n%10))&&
     (!st.mirror||!st.mirrorOnly||mirrors.has(n))
@@ -104,9 +114,8 @@ function markup(){
     if(inWinningColumn(n))classes.push('winner-number');
     if(mirrors.has(n))classes.push('mirror-number');
     if(fort.has(n))classes.push('fort-number');
-    const digit=Number(n)%10;
-    if(actEnabled&&actDigits.has(digit))classes.push('m2-act-match');
-    const actAttrs=actEnabled&&!st.checkMode?' data-m2-act-digit="'+digit+'" role="button" tabindex="0" aria-pressed="'+actDigits.has(digit)+'"':'';
+    if(actEnabled&&actNumbers.has(n))classes.push('m2-act-match');
+    const actAttrs=actEnabled&&!st.checkMode?' data-m2-act-number="'+n+'" role="button" tabindex="0" aria-pressed="'+actNumbers.has(n)+'"':'';
     return '<span class="m2-number '+classes.join(' ')+'"'+actAttrs+' title="'+(orderedRows.has(Number(d.draw))?'Выпал №'+(d.balls.indexOf(n)+1)+': ':'')+n+'">'+(orderedRows.has(Number(d.draw))?'<sup>'+(d.balls.indexOf(n)+1)+'</sup>':'')+displayNumber(n)+'</span>';
    }).join(st.unitsOnly?'<br>':' '):''));
    const key=d.draw+':'+k;
@@ -165,16 +174,17 @@ function applyOccupancyFilter(root){
 }
 document.addEventListener('click',e=>{
  const root=q(ID);if(!root||root.hidden||!root.contains(e.target))return;
- const b=e.target.closest('[data-m2]'),winnerCell=e.target.closest('[data-m2-winning]'),cell=e.target.closest('[data-m2-cell]'),digitNode=e.target.closest('[data-m2-act-digit]');
+ const b=e.target.closest('[data-m2]'),winnerCell=e.target.closest('[data-m2-winning]'),cell=e.target.closest('[data-m2-cell]'),numberNode=e.target.closest('[data-m2-act-number]');
  if(st.checkMode&&cell&&!b){toggleCheck(cell);return;}
- if(st.unitsOnly&&st.act&&digitNode&&!b){
-  const digit=Number(digitNode.dataset.m2ActDigit);
-  if(Number.isInteger(digit)&&digit>=0&&digit<=9){
-   if(actDigits.has(digit))actDigits.delete(digit);else actDigits.add(digit);
+ if(st.act&&numberNode&&!b){
+  const n=Number(numberNode.dataset.m2ActNumber);
+  if(Number.isInteger(n)&&n>=1&&n<=80){
+   if(st.unitsOnly)setEnding(n%10,!actNumbers.has(n));
+   else if(actNumbers.has(n))actNumbers.delete(n);else actNumbers.add(n);
    if(st.onlySelected){persistRender();return}
    root.querySelector('[data-m2="only-selected"]').disabled=!canFilter();
-   root.querySelectorAll('[data-m2-act-digit]').forEach(node=>{
-    const matched=actDigits.has(Number(node.dataset.m2ActDigit));
+   root.querySelectorAll('[data-m2-act-number]').forEach(node=>{
+    const matched=actNumbers.has(Number(node.dataset.m2ActNumber));
     node.classList.toggle('m2-act-match',matched);
     node.setAttribute('aria-pressed',String(matched));
    });
@@ -191,7 +201,7 @@ document.addEventListener('click',e=>{
   }
   return;
  }
- if(cell&&!b){if(st.act&&st.unitsOnly)return;const key=cell.dataset.m2Cell;marks.has(key)?marks.delete(key):marks.add(key);persistRender();return}
+ if(cell&&!b){if(st.act)return;const key=cell.dataset.m2Cell;marks.has(key)?marks.delete(key):marks.add(key);persistRender();return}
  if(!b)return;
  const act=b.dataset.m2,val=b.dataset.value,id=Number(b.dataset.draw);
  if(act==='close'){if(typeof setMatrixSlotMode==='function')setMatrixSlotMode(2);return}
@@ -219,7 +229,7 @@ document.addEventListener('click',e=>{
  if(act==='only-selected'&&canFilter())st.onlySelected=!st.onlySelected;
  if(act==='units'){
   st.unitsOnly=!st.unitsOnly;
-  if(!st.unitsOnly){st.act=false;actDigits.clear();hiddenDigits.clear()}
+  if(!st.unitsOnly)hiddenDigits.clear();
  }
  if(act==='hide-digit'){
   if(!st.unitsOnly)return;
@@ -227,9 +237,8 @@ document.addEventListener('click',e=>{
   if(hiddenDigits.has(digit))hiddenDigits.delete(digit);else hiddenDigits.add(digit);
  }
  if(act==='act'){
-  if(!st.unitsOnly)return;
   st.act=!st.act;
-  actDigits.clear();
+  actNumbers.clear();
  }
  if(act==='mirror'){st.mirror=!st.mirror;if(!st.mirror)st.mirrorOnly=false;}
  if(act==='mirror-only'){if(!st.mirror)return;st.mirrorOnly=!st.mirrorOnly;}
@@ -257,8 +266,8 @@ document.addEventListener('keydown',e=>{
  if(st.checkMode&&checkCell&&(e.key==='Enter'||e.key===' ')){
   e.preventDefault();toggleCheck(checkCell);return;
  }
- const number=e.target.closest('[data-m2-act-digit]');
- if(number&&st.unitsOnly&&st.act&&(e.key==='Enter'||e.key===' ')){
+ const number=e.target.closest('[data-m2-act-number]');
+ if(number&&st.act&&(e.key==='Enter'||e.key===' ')){
   e.preventDefault();number.click();return;
  }
  const cell=e.target.closest('[data-m2-winning]');
@@ -331,7 +340,7 @@ const style=document.createElement('style');style.id='m2RowsStyle';style.textCon
  '#m2RowsPanel .m2-draw button[data-m2=order]{left:1px}',
  '#m2RowsPanel .m2-draw button[data-m2=showrow]{right:1px}',
  '#m2RowsPanel .m2-number{display:inline-block;margin:1px;padding:1px;border-radius:4px;font-weight:750;white-space:nowrap}',
- '#m2RowsPanel .m2-number[data-m2-act-digit]{cursor:pointer;touch-action:manipulation}',
+ '#m2RowsPanel .m2-number[data-m2-act-number]{cursor:pointer;touch-action:manipulation}',
  '#m2RowsPanel .m2-number.m2-act-match{outline:2px solid #65ebff!important;outline-offset:0px;text-decoration:underline;text-decoration-thickness:2px;font-weight:900}',
  '#m2RowsPanel .m2-number sup{font-size:7px;vertical-align:super;color:inherit}',
  '#m2RowsPanel .m2-number.winner-number{background:#12844f;color:white;border:1px solid #60f5a3}',
