@@ -9,7 +9,7 @@ window.comboT7=(()=>{
  const clock=x=>new Date(x).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  const late=x=>x.reconstructed||Date.parse(x.created_at)>=Date.parse(x.forecast.deadline);
  const matches=(a,b)=>a.filter(n=>b.includes(n)).length;
- const active=()=>host?.isConnected&&tableLayoutMode===6&&!$('tableDrawer').classList.contains('hidden');
+ const active=()=>host?.isConnected&&tableLayoutMode===7&&!$('tableDrawer').classList.contains('hidden');
  function valid(x){
   const legal=(v,n)=>Array.isArray(v)&&v.length===n&&new Set(v).size===n&&v.every(a=>Number.isInteger(a)&&a>0&&a<=80);
   return Number.isInteger(x.origin)&&x.target===x.origin+1&&Number.isFinite(Date.parse(x.forecast.deadline))&&(!x.fact||legal(x.fact,20))&&x.forecast.variants.length===5&&x.forecast.variants.every(v=>Number.isInteger(v.step)&&v.step>0&&v.step<=30&&v.lines.every(Number.isInteger)&&v.picks.length===10&&v.picks.every((q,i)=>legal(q,i+1)))
