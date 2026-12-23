@@ -5,6 +5,22 @@
 .m5-toolbar b{font-size:16px;margin-right:8px}
 .m5-toolbar button,.m5-toolbar select{border:1px solid #42627b;border-radius:7px;background:#14364c;color:#fff;padding:6px;min-height:36px;font-size:12px}
 .m5-toolbar button.active{background:#236e42;border-color:#85da9e}
+.m5-toolbar button,.m5-toolbar select{font-weight:800;min-height:38px}
+.m5-toolbar button:disabled,.m5-act-tools button:disabled{opacity:.45;cursor:not-allowed}
+.m5-digit-filters{display:inline-grid;grid-template-columns:repeat(5,1.4rem);gap:2px}
+.m5-digit-filters button{min-height:24px;padding:1px;border-radius:4px}
+.m5-digit-filters button.active{text-decoration:line-through}
+.m5-filters{gap:4px;margin:9px 0}
+.m5-caption{font-size:11px;color:#c4d8e8}
+.m5-filters button{padding:5px;min-width:24px}
+.m5-filters [data-m5-action=check]{min-width:38px;color:#a9ffbe;border-color:#408963;font-size:23px;line-height:1}
+.m5-sliders{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:8px 0;align-items:center}
+.m5-sliders label{grid-column:1;display:flex;align-items:center;gap:5px;font-size:11px}
+.m5-sliders label input{width:85px;min-width:0;flex:0 1 85px;accent-color:#b66af4}
+.m5-act-tools{grid-column:2;grid-row:1 / span 2;display:flex;align-items:center;gap:5px}
+.m5-act-tools button{white-space:nowrap;min-width:43px;min-height:40px;padding:5px;border:1px solid #416480;border-radius:8px;background:#173851;color:#eef7ff;font-weight:800;font-size:13px}
+.m5-act-tools button.active{background:#236e42;border-color:#85da9e}
+.m5-extra-tools{margin:8px 0}
 .m5-toolbar label{display:flex;gap:4px;align-items:center;font-size:11px}
 .m5-toolbar input[type=range]{width:75px;accent-color:#69d9a1}
 .m5-note,.m5-legend{font-size:11px;color:#acc7d7;line-height:1.5;margin:8px 0}
@@ -21,6 +37,23 @@
 .m5-table td{position:relative;cursor:pointer;font-size:18px;font-weight:700}
 .m5-table td span{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.1;font-size:inherit}
 .m5-table td.m5-numbers{font-size:11px}
+.m5-table .m5-values{line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.m5-table .m5-number{display:inline-block;margin:1px;padding:1px 2px;border-radius:4px;line-height:1.2;font-size:11px;font-weight:750;white-space:nowrap;overflow-wrap:normal}
+.m5-table .m5-number[data-m5-act-number]{cursor:pointer}
+.m5-table .m5-number.m5-winner-number{background:#12844f;color:white;border:1px solid #60f5a3}
+.m5-table .m5-number.m5-mirror-number{box-shadow:inset 0 0 0 2px #ff5a61}
+.m5-table .m5-number.m5-fort-number{outline:1px solid #55c0ff;outline-offset:-1px}
+.m5-table .m5-number.m5-act-match{outline:2px solid #65ebff!important;outline-offset:0;text-decoration:underline;text-decoration-thickness:2px}
+.m5-number sup{font-size:7px;vertical-align:super}
+.m5-table .m5-sum{font-size:14px;font-weight:800}
+.m5-table .m5-frequency{display:block;font-size:8px;font-weight:700;color:#afcbdc;white-space:nowrap}
+.m5-table button[data-m5-action=select-row]{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.m5-table button[data-m5-action=select-row].active{background:#14844e}
+.m5-table .m5-row-selected{box-shadow:inset 2px 0 #62f8a1,inset -2px 0 #62f8a1}
+.m5-table td.m5-row-selected{background-image:linear-gradient(#50f69a20,#50f69a20)}
+.m5-table td.m5-occupancy{outline:2px solid #4bbff5;outline-offset:-2px}
+.m5-table td.m5-mark{background:#27754c!important;color:white}
+.m5-table td .m5-triangle{display:inline-block;position:absolute;right:2px;top:1px;color:#ff5b50;font-size:10px;line-height:1}
 .m5-table .m5-axis{position:sticky;z-index:2;min-width:var(--m5-axis);width:var(--m5-axis);max-width:var(--m5-axis);background:#17384b;color:#e2f0f9;font-size:12px}
 .m5-left .m5-axis{left:0;border-left:1px solid #345266}
 .m5-right .m5-axis{right:0;border-left:1px solid #345266;border-right:0}
@@ -41,6 +74,10 @@
 .m5-table tfoot tr:last-child td,.m5-table tfoot tr:last-child th{height:40px}
 .m5-table tfoot small,.m5-table tfoot b{display:block;font-size:10px}
 .m5-table tfoot small{color:#9cb7c8}
+.m5-table td.m5-winning{background:#072238;cursor:pointer}
+.m5-table .m5-winning> b{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;border-radius:50%;background:#21ca72;color:#062b1b;font-size:14px;font-weight:900}
+.m5-table .m5-winning small{display:block;font-size:8px}
+.m5-table td.m5-winner-match{background:#135d42;box-shadow:inset 0 0 0 2px #8dfbb9}
 .m5-center{position:relative;height:calc(10 * var(--m5-row) + 62px);padding-top:62px}
 .m5-center span{position:absolute;top:20px;left:0;right:0;text-align:center;font-size:8px;color:#9eb8c8;writing-mode:vertical-rl;margin:auto}
 .m5-center svg{width:100%;height:100%;display:block;overflow:visible}
@@ -49,3 +86,4 @@
 .m5-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(min-width:900px){#m5MirrorPanel{padding:14px;--m5-row:40px;--m5-axis:50px}.m5-half h3{font-size:16px}.m5-scroll{max-height:75dvh}.m5-table td{font-size:20px}.m5-table .m5-axis{font-size:16px}.m5-pair{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr)}}
 @media(max-width:380px){#m5MirrorPanel{padding:4px;--m5-axis:26px}.m5-pair{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr)}.m5-half h3{font-size:10px}}
+@media(max-width:420px){.m5-filters .m5-caption{flex:1 1 36px;min-width:36px;line-height:1.1}.m5-filters button{padding-inline:3px}.m5-sliders label input{width:75px;flex-basis:75px}}
