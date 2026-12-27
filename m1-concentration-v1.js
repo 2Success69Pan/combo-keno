@@ -98,12 +98,12 @@ function row(d,previous,waterfall){
   const isLatest=isWinner&&waterfall.latest[k]===waterfall.rowIndex;
   const isTrail=!isWinner&&waterfall.latest[k]>=0&&(state.reverse?waterfall.rowIndex<waterfall.latest[k]:waterfall.rowIndex>waterfall.latest[k]);
   const cls=(isWinner?(isLatest?' m1-last':' m1-history'):(isTrail?' m1-trail':''))+(state.marks.includes(key)?' m1-mark':'')+(state.filter!=='all'&&b(cs[k])===Number(state.filter)?' m1-active':'')+(checks.has(key)?' m1-checked':'');
-  const bubble=isConcentration()&&winner===k?'<span class="m1-bubble" title="Выпавший столб ст'+official+'">'+official+'</span>':'';
+  const bubble=winner===k&&(isConcentration()||(!state.numbers&&!state.sum))?'<span class="m1-bubble" title="Выпавший столб ст'+official+'">'+official+'</span>':'';
   const text=state.sum?'<span>'+ns.reduce((a,n)=>a+n,0)+'</span>':state.numbers?'<span class="m1-nums'+(state.unitsOnly?' m1-units':'')+'">'+ns.map(n=>{
    const digit=n%10,classes=[fort.has(n)?'m1-fort':'',actEnabled()&&actDigits.has(digit)?'m1-act-match':''].filter(Boolean).join(' ');
    const attrs=actEnabled()&&!state.checkMode?' data-m1-act-digit="'+digit+'" role="button" tabindex="0" aria-pressed="'+actDigits.has(digit)+'"':'';
    return '<span class="'+classes+'"'+attrs+' title="'+fmt(n)+'">'+(state.unitsOnly?String(digit):fmt(n))+'</span>';
-  }).join('')+'</span>':'<span>'+cs[k]+'</span>';
+  }).join('')+'</span>':'';
   const attrs=state.checkMode?' tabindex="0" role="checkbox" aria-checked="'+checks.has(key)+'" aria-label="Отметка '+key+'"':'';
   return '<td data-m1-cell="'+key+'" class="'+cls+'"'+attrs+' title="'+viewLabel(k)+': '+cs[k]+' чисел">'+bubble+text+'</td>';
  }).join('');
