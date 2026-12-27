@@ -95,6 +95,7 @@ function row(d,previous,waterfall){
  const tr='<tr><th>'+d.draw+'</th>';
  const cells=Array.from({length:viewSize()},(_,i)=>{
   const k=i+1,ns=bg[k].filter(visible),key=(isConcentration()?'':'s:')+d.draw+':'+k;
+  if(!isConcentration())ns.sort((a,b)=>a-b);
   const isWinner=winner===k;
   const isLatest=isWinner&&waterfall.latest[k]===waterfall.rowIndex;
   const isTrail=!isWinner&&waterfall.latest[k]>=0&&(state.reverse?waterfall.rowIndex<waterfall.latest[k]:waterfall.rowIndex>waterfall.latest[k]);
@@ -103,7 +104,7 @@ function row(d,previous,waterfall){
   const text=state.sum?'<span>'+ns.reduce((a,n)=>a+n,0)+'</span>':state.numbers?'<span class="m1-nums'+(state.unitsOnly?' m1-units':'')+'">'+ns.map(n=>{
    const digit=n%10,classes=[fort.has(n)?'m1-fort':'',actEnabled()&&actDigits.has(digit)?'m1-act-match':''].filter(Boolean).join(' ');
    const attrs=actEnabled()&&!state.checkMode?' data-m1-act-digit="'+digit+'" role="button" tabindex="0" aria-pressed="'+actDigits.has(digit)+'"':'';
-   return '<span class="'+classes+'"'+attrs+' title="'+fmt(n)+'">'+(state.unitsOnly?String(digit):fmt(n))+'</span>';
+   return '<span class="'+classes+'"'+attrs+' title="'+fmt(n)+'">'+(state.unitsOnly?String(digit):isConcentration()?fmt(n):String(n))+'</span>';
   }).join('')+'</span>':'';
   const attrs=state.checkMode?' tabindex="0" role="checkbox" aria-checked="'+checks.has(key)+'" aria-label="Отметка '+key+'"':'';
   return '<td data-m1-cell="'+key+'" class="'+cls+'"'+attrs+' title="'+viewLabel(k)+': '+cs[k]+' чисел">'+bubble+text+'</td>';
@@ -394,6 +395,7 @@ const style=document.createElement('style');style.id='m1-styles';style.textConte
 "#m1Panel .m1-pat-lines{min-width:0;display:grid;gap:5px;font-size:12px}#m1Panel .m1-pat-lines small{color:#a7becf;font-size:10px}",
 "#m1Panel .m1-pat-note{margin:6px 0 0}",
 "#m1Panel.m1-simple-mode .m1-col-k{width:6.6%}#m1Panel .m1-sv-simple{background:transparent;color:#d9e8f1}",
+"#m1Panel.m1-simple-mode .m1-scroll tbody tr{height:30px;max-height:none}#m1Panel.m1-simple-mode .m1-scroll tbody td[data-m1-cell]{height:auto;max-height:none;overflow:visible;padding:3px 0;vertical-align:middle}#m1Panel.m1-simple-mode .m1-nums{grid-template-columns:minmax(0,1fr);gap:0;line-height:1.16;font-size:clamp(11px,2.8vw,15px);letter-spacing:normal;text-align:center}#m1Panel.m1-simple-mode .m1-nums>span{display:block;white-space:nowrap;text-align:center}",
 "#m1Panel #m1Empty{accent-color:#b76bff}#m1Panel .m1-empty td[data-m1-cell]{cursor:pointer}#m1Panel .m1-empty th{color:#aac2d5}",
 "#m1Panel .m1-fig-toggle{font-size:11px;min-height:28px;padding:4px 8px}#m1Panel .m1-fig-archive{margin-top:9px;padding-top:8px;border-top:1px solid #41617a;scroll-margin-top:12px}#m1Panel .m1-fig-head,#m1Panel .m1-fig-top{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center}#m1Panel .m1-fig-head small,#m1Panel .m1-fig-top small,#m1Panel .m1-fig-source{font-size:10px;color:#b5c9d9}#m1Panel .m1-fig-score{display:flex;gap:5px 8px;flex-wrap:wrap;margin:7px 0;font-size:11px}#m1Panel .m1-fig-card{border:1px solid #335269;border-radius:8px;padding:7px;margin:6px 0;background:#102d43}#m1Panel .m1-fig-lines{display:grid;gap:4px;margin-top:5px}#m1Panel .m1-fig-line{display:grid;grid-template-columns:42px minmax(0,1fr) 22px;gap:5px;align-items:center;font-size:12px}#m1Panel .m1-fig-hit{color:#87f4ad}#m1Panel .m1-fig-miss{color:#ff9299}"
 ].join('\n');document.head.appendChild(style);
