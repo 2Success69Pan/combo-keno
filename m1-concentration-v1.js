@@ -3,8 +3,8 @@
 const KEY='combo-m1-config-v1',ARCH='combo-m1-archive-v1',PENDING='combo-m1-pending-v1';
 const el=id=>document.getElementById(id);
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const state=Object.assign({depth:50,reverse:true,filter:'all',focus:0,svMode:'columns',archive:false,fort:true,parity:'all',sum:false,numbers:true,reduce:0,marks:[],checkMode:false,checks:[],unitsOnly:false,act:false,actDigits:[]},read(KEY,{}));
-const checks=new Set(Array.isArray(state.checks)?state.checks.filter(k=>typeof k==='string'&&/^\d+:[1-9]$/.test(k)):[]);
+const state=Object.assign({depth:50,reverse:true,concentration:true,filter:'all',focus:0,svMode:'columns',archive:false,fort:true,parity:'all',sum:false,numbers:true,reduce:0,marks:[],checkMode:false,checks:[],unitsOnly:false,act:false,actDigits:[]},read(KEY,{}));
+const checks=new Set(Array.isArray(state.checks)?state.checks.filter(k=>typeof k==='string'&&/^(?:\d+:[1-9]|s:\d+:(?:[1-9]|10))$/.test(k)):[]);
 const actDigits=new Set(Array.isArray(state.actDigits)?state.actDigits.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=9):[]);
 if(!state.unitsOnly){state.act=false;actDigits.clear()}
 const actEnabled=()=>state.unitsOnly&&state.act;
@@ -33,6 +33,12 @@ const draws=()=>typeof DRAWS==='undefined'?[]:DRAWS.filter(valid).slice().sort((
 const nums=d=>d.balls.map(Number);
 const count=d=>{const a=Array(10).fill(0);for(const n of d.balls)a[c(n)]++;return a};
 const buckets=d=>{const a=Array.from({length:10},()=>[]);for(const n of d.balls)a[c(n)].push(Number(n));return a};
+const isConcentration=()=>state.concentration!==false;
+const viewSize=()=>isConcentration()?9:10;
+const viewLabel=k=>isConcentration()?'к'+k:String(k);
+function viewBuckets(d){if(isConcentration())return buckets(d);const a=Array.from({length:11},()=>[]);for(const n of d.balls)a[((Number(n)-1)%10)+1].push(Number(n));return a}
+function viewCount(d){return viewBuckets(d).map(ns=>ns.length)}
+function viewWinner(d){return isConcentration()?svData(d).concentration:drawColumn(d)}
 const fmt=n=>String(n).padStart(2,'0');
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const b=n=>Math.min(4,n),lbl=x=>x===4?'4+':String(x);
@@ -53,7 +59,7 @@ function settle(){
   }else if(!d&&Number(all[all.length-1].draw)>Number(pending.target))return;
  }
  const latest=all[all.length-1];
- if(state.filter!=='all'&&(!pending||Number(pending.source)!==Number(latest.draw))){
+ if(isConcentration()&&state.filter!=='all'&&(!pending||Number(pending.source)!==Number(latest.draw))){
   pending=arm(latest);saveRecords();
  }
 }
@@ -83,24 +89,28 @@ function svTransition(current,previous){
  return {status:ch?(k?'КЧ':'Ч'):(k?'К':'✗'),winner,previousConc,previousColumns};
 }
 function row(d,previous,waterfall){
- const cs=count(d),bg=buckets(d),winner=svData(d).concentration,official=typeof drawColumn==='function'?drawColumn(d):0,fort=new Set();
+ const bg=viewBuckets(d),cs=bg.map(ns=>ns.length),winner=viewWinner(d),official=typeof drawColumn==='function'?drawColumn(d):0,fort=new Set();
  if(state.fort){const set=new Set(nums(d));for(const n of set)if(set.has(81-n))fort.add(n)}
  const tr='<tr><th>'+d.draw+'</th>';
- const cells=Array.from({length:9},(_,i)=>{
-  const k=i+1,ns=bg[k].filter(visible),key=d.draw+':'+k;
+ const cells=Array.from({length:viewSize()},(_,i)=>{
+  const k=i+1,ns=bg[k].filter(visible),key=(isConcentration()?'':'s:')+d.draw+':'+k;
   const isWinner=winner===k;
   const isLatest=isWinner&&waterfall.latest[k]===waterfall.rowIndex;
   const isTrail=!isWinner&&waterfall.latest[k]>=0&&(state.reverse?waterfall.rowIndex<waterfall.latest[k]:waterfall.rowIndex>waterfall.latest[k]);
   const cls=(isWinner?(isLatest?' m1-last':' m1-history'):(isTrail?' m1-trail':''))+(state.marks.includes(key)?' m1-mark':'')+(state.filter!=='all'&&b(cs[k])===Number(state.filter)?' m1-active':'')+(checks.has(key)?' m1-checked':'');
-  const bubble=winner===k?'<span class="m1-bubble" title="Выпавший столб ст'+official+'">'+official+'</span>':'';
+  const bubble=isConcentration()&&winner===k?'<span class="m1-bubble" title="Выпавший столб ст'+official+'">'+official+'</span>':'';
   const text=state.sum?'<span>'+ns.reduce((a,n)=>a+n,0)+'</span>':state.numbers?'<span class="m1-nums'+(state.unitsOnly?' m1-units':'')+'">'+ns.map(n=>{
    const digit=n%10,classes=[fort.has(n)?'m1-fort':'',actEnabled()&&actDigits.has(digit)?'m1-act-match':''].filter(Boolean).join(' ');
    const attrs=actEnabled()&&!state.checkMode?' data-m1-act-digit="'+digit+'" role="button" tabindex="0" aria-pressed="'+actDigits.has(digit)+'"':'';
    return '<span class="'+classes+'"'+attrs+' title="'+fmt(n)+'">'+(state.unitsOnly?String(digit):fmt(n))+'</span>';
   }).join('')+'</span>':'<span>'+cs[k]+'</span>';
   const attrs=state.checkMode?' tabindex="0" role="checkbox" aria-checked="'+checks.has(key)+'" aria-label="Отметка '+key+'"':'';
-  return '<td data-m1-cell="'+key+'" class="'+cls+'"'+attrs+' title="к'+k+': '+cs[k]+' чисел">'+bubble+text+'</td>';
+  return '<td data-m1-cell="'+key+'" class="'+cls+'"'+attrs+' title="'+viewLabel(k)+': '+cs[k]+' чисел">'+bubble+text+'</td>';
  }).join('');
+ if(!isConcentration()){
+  const even=nums(d).filter(n=>n%2===0).length,sign=even===10?'=':even>10?'II':'I';
+  return tr+cells+'<td class="m1-check" title="Чётных: '+even+'; нечётных: '+(20-even)+'"><span class="m1-sv-badge m1-sv-simple">'+sign+'</span></td><td class="m1-date">'+esc(String(d.date||'').slice(0,5))+' '+esc(String(d.time||'').slice(0,5))+'</td></tr>';
+ }
  const relation=svTransition(d,previous),value=relation.status;
  const hint=relation.previousConc===null?'Нет предыдущего тиража':'Предыдущая основная концентрация к'+relation.previousConc+'; столбцы её чисел: '+relation.previousColumns.map(n=>'ст'+n).join(', ')+'; текущий ст'+relation.winner;
  const cls=value==='КЧ'?'m1-sv-kch':value==='Ч'?'m1-sv-ch':value==='К'?'m1-sv-k':'m1-sv-none';
@@ -158,33 +168,35 @@ function render(){
  const all=draws(),latest=all[all.length-1];
  let selected=all.slice(-Math.min(all.length,Math.max(1,Number(state.depth)||50)));
  if(state.reverse)selected.reverse();
- if(state.focus&&state.filter!=='all')selected=selected.filter(d=>b(count(d)[state.focus])===Number(state.filter));
+ if(state.focus&&state.filter!=='all')selected=selected.filter(d=>b(viewCount(d)[state.focus])===Number(state.filter));
  const button=(action,label,on=false,extra='')=>'<button type="button" data-m1="'+action+'" class="'+(on?'on':'')+'" aria-pressed="'+!!on+'" '+extra+'>'+label+'</button>';
- const toolbar='<div class="m1-toolbar"><strong>М1 · Концентрации 1–9</strong>'+button('close','✕')+button('numbers','А',state.numbers)+button('sum','СУМ',state.sum)+button('fort','ФОРТ',state.fort)+button('reverse','↑↓ Перевернуть',!state.reverse,'title="Поменять направление тех же последних тиражей"')+button('refresh','⟳')+button('forecast','🎯','', 'title="Возможные столбы на следующий тираж" aria-label="Возможные столбы"')+
+ const toolbar='<div class="m1-toolbar"><strong>М1 · '+(isConcentration()?'Концентрации 1–9':'Столбы 1–10')+'</strong>'+button('close','✕')+button('numbers','А',state.numbers)+button('sum','СУМ',state.sum)+button('fort','ФОРТ',state.fort)+button('reverse','↑↓ Перевернуть',!state.reverse,'title="Поменять направление тех же последних тиражей"')+button('refresh','⟳')+button('forecast','🎯','', 'title="Возможные столбы на следующий тираж" aria-label="Возможные столбы"')+
  '<select id="m1Depth">'+[20,50,100,500,999999].map(n=>'<option value="'+n+'"'+(Number(state.depth)===n?' selected':'')+'>'+(n===999999?'Все':n+' тир')+'</option>').join('')+'</select>'+
- button('parity','ЧЁТ',state.parity==='even','data-value="even"')+button('parity','НЕЧЁТ',state.parity==='odd','data-value="odd"')+'<span class="m1-manual-tools">'+button('check','✔',state.checkMode,'aria-label="Ручные галочки" title="Отметить клетку; повторное нажатие снимает галочку"')+button('act','АКТ',actEnabled(),state.unitsOnly?'title="Подсветить все повторения выбранной цифры"':'disabled title="Сначала включите 01"')+button('units','01',state.unitsOnly,'title="Показывать только последнюю цифру / вернуть полные числа"')+'</span></div>';
+ button('parity','ЧЁТ',state.parity==='even','data-value="even"')+button('parity','НЕЧЁТ',state.parity==='odd','data-value="odd"')+'<span class="m1-manual-tools">'+button('check','✔',state.checkMode,'aria-label="Ручные галочки" title="Отметить клетку; повторное нажатие снимает галочку"')+button('act','АКТ',actEnabled(),state.unitsOnly?'title="Подсветить все повторения выбранной цифры"':'disabled title="Сначала включите 01"')+button('units','01',state.unitsOnly,'title="Показывать только последнюю цифру / вернуть полные числа"')+'</span>'+button('concentration','▦ КОНЦ',isConcentration(),'title="Переключить концентрации 1–9 / обычные столбы 1–10"')+'</div>';
  const filter='<div class="m1-filter">'+[0,1,2,3,4,'all'].map(x=>button('filter',x==='all'?'ВСЕ':lbl(x),String(state.filter)===String(x),'data-value="'+x+'"')).join('')+'</div>';
  const frequency='<div class="m1-toolbar"><label>Сократить частоту <input id="m1Reduce" type="range" min="0" max="20" value="'+(Number(state.reduce)||0)+'"><output>'+(Number(state.reduce)||0)+'</output></label><span class="m1-info">Строк: '+selected.length+'</span></div>';
  const reference='<p class="m1-info">Св: текущий выпавший столб относительно предыдущей основной концентрации. Ч — по столбцам её чисел; К — по номеру концентрации; КЧ — оба; ✗ — ни одно.</p>';
- const header='<thead><tr><th>Тираж</th>'+Array.from({length:9},(_,i)=>'<th data-m1-head="'+(i+1)+'">к'+(i+1)+(state.focus===i+1?' •':'')+'</th>').join('')+'<th>Св</th><th>Дата/время</th></tr></thead>';
+ const header='<thead><tr><th>Тираж</th>'+Array.from({length:viewSize()},(_,i)=>'<th data-m1-head="'+(i+1)+'">'+viewLabel(i+1)+(state.focus===i+1?' •':'')+'</th>').join('')+'<th>'+(isConcentration()?'Св':'⚖')+'</th><th>Дата/время</th></tr></thead>';
  const previousByDraw=new Map(all.map((d,i)=>[Number(d.draw),i>0?all[i-1]:null]));
  // Main matrix's chronological waterfall: latest win yellow, older win gray,
  // uninterrupted trail from most recent win toward newer draws amber.
- const latestWinByConc=Array(10).fill(-1);
+ const latestWinByConc=Array(viewSize()+1).fill(-1);
  selected.forEach((draw,i)=>{
-  const k=svData(draw).concentration;
+  const k=viewWinner(draw);
   if(state.reverse){if(latestWinByConc[k]<0)latestWinByConc[k]=i}
   else latestWinByConc[k]=i;
  });
  const rows=selected.map((draw,i)=>row(draw,previousByDraw.get(Number(draw.draw)),{latest:latestWinByConc,rowIndex:i})).join('');
- const freq=Array.from({length:9},(_,i)=>Math.max(0,selected.filter(d=>count(d)[i+1]>0).length-(Number(state.reduce)||0)));
+ const occupancy=Array(viewSize()+1).fill(0);for(const d of selected){const counts=viewCount(d);for(let k=1;k<=viewSize();k++)if(counts[k]>0)occupancy[k]++;}
+ const freq=occupancy.slice(1).map(n=>Math.max(0,n-(Number(state.reduce)||0)));
  const footer='<tfoot><tr><th>Частота</th>'+freq.map(n=>'<td>'+n+'</td>').join('')+'<td>—</td><td>'+selected.length+' строк</td></tr></tfoot>';
  const baseline=state.filter==='all'?'Выбери группу 0/1/2/3/4+ для сравнения со случайной базой.':'Случайная база: концентрации к1–к8 (9 чисел): '+(chance(9,state.filter)*100).toFixed(2)+'%; к9 (8 чисел): '+(chance(8,state.filter)*100).toFixed(2)+'% (гипергеометрическая модель 20 из 80).';
  const entries=records.slice().sort((x,y)=>y.target-x.target).slice(0,250).map(r=>'<tr><td>'+Number(r.target)+'</td><td>№'+Number(r.source)+' · '+esc((r.ks||[]).map(n=>'к'+n).join(' '))+' · '+esc((r.proposed||[]).map(fmt).join(' '))+'</td><td>'+esc((r.actual||[]).map(fmt).join(' '))+'</td><td>Факт</td></tr>').join('');
  const pendingText=pending?'Следующий замороженный: №'+pending.target+' из №'+pending.source+' · '+pending.ks.map(n=>'к'+n).join(' '):'Нет замороженного прогноза. Выбери группу 0/1/2/3/4+.';
  const arch='<div class="m1-archive">'+button('archive','Архив анализа '+(state.archive?'▴':'▾')+' ('+records.length+')')+(state.archive?'<p class="m1-info">'+esc(pendingText)+'</p><pre>'+esc(stats())+'</pre><div class="m1-toolbar">'+button('json','Экспорт JSON')+button('csv','Экспорт CSV')+'<label>Импорт JSON / CSV<input type="file" id="m1Import" accept=".json,.csv"></label></div><div class="m1-archive-scroll"><table><thead><tr><th>Тираж</th><th>Предлагал</th><th>Вышло</th><th>Итог</th></tr></thead><tbody>'+entries+'</tbody></table></div><p class="m1-info">Исторические тиражи не записываются как прогнозы. Сохраняется только заранее замороженный выбор, локально в браузере. Старые оценки Ч/К/КЧ не подтверждены и не используются. Факты сохранены.</p>':'')+'</div>';
  panel.classList.toggle('m1-check-mode',!!state.checkMode);
- panel.innerHTML=toolbar+filter+frequency+'<div class="m1-scroll"><table><colgroup><col class="m1-col-draw">'+('<col class="m1-col-k">'.repeat(9))+'<col class="m1-col-check"><col class="m1-col-date"></colgroup>'+header+'<tbody>'+rows+'</tbody>'+footer+'</table></div>'+columnForecast(all);
+ panel.classList.toggle('m1-simple-mode',!isConcentration());
+ panel.innerHTML=toolbar+filter+frequency+'<div class="m1-scroll"><table><colgroup><col class="m1-col-draw">'+('<col class="m1-col-k">'.repeat(viewSize()))+'<col class="m1-col-check"><col class="m1-col-date"></colgroup>'+header+'<tbody>'+rows+'</tbody>'+footer+'</table></div>'+columnForecast(all);
  const nextScroll=panel.querySelector('.m1-scroll');if(nextScroll){nextScroll.scrollLeft=0;nextScroll.scrollTop=top}
 }
 function download(name,mime,value){const url=URL.createObjectURL(new Blob([value],{type:mime})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -226,6 +238,7 @@ document.addEventListener('click',e=>{
  if(!btn)return;
  const action=btn.dataset.m1,value=btn.dataset.value;
  if(action==='close'){setMatrixSlotMode(1);return}
+ if(action==='concentration'){state.concentration=!isConcentration();state.focus=0;}
  if(action==='filter'){state.filter=String(state.filter)===String(value)?'all':value;state.focus=0;/* already frozen prediction stays unchanged until verified */}
  if(action==='sum')state.sum=!state.sum;
  if(action==='check')state.checkMode=!state.checkMode;
@@ -308,7 +321,8 @@ const style=document.createElement('style');style.id='m1-styles';style.textConte
 "#m1Panel .m1-pat-col{flex:none;min-width:45px;padding:4px 5px;text-align:center;border-radius:7px;background:#ffd04e;color:#253042;display:flex;flex-direction:column;line-height:1.05}",
 "#m1Panel .m1-pat-col small{font-size:8px;font-weight:700}#m1Panel .m1-pat-col b{font-size:23px}",
 "#m1Panel .m1-pat-lines{min-width:0;display:grid;gap:5px;font-size:12px}#m1Panel .m1-pat-lines small{color:#a7becf;font-size:10px}",
-"#m1Panel .m1-pat-note{margin:6px 0 0}"
+"#m1Panel .m1-pat-note{margin:6px 0 0}",
+"#m1Panel.m1-simple-mode .m1-col-k{width:6.6%}#m1Panel .m1-sv-simple{background:transparent;color:#d9e8f1}"
 ].join('\n');document.head.appendChild(style);
 window.comboM1Render=render;window.comboM1Refresh=settle;
 })();
