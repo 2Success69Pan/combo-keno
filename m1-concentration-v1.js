@@ -1,9 +1,9 @@
 (function(){
 'use strict';
-const KEY='combo-m1-config-v1',ARCH='combo-m1-archive-v1',PENDING='combo-m1-pending-v1';
+const KEY='combo-m1-config-v1',ARCH='combo-m1-archive-v1',PENDING='combo-m1-pending-v1',FIGURE_ARCH='combo-m1-figure-archive-v1';
 const el=id=>document.getElementById(id);
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const state=Object.assign({depth:50,reverse:true,concentration:true,filter:'all',focus:0,svMode:'columns',archive:false,fort:true,parity:'all',sum:false,numbers:true,empty:0,reduce:0,marks:[],checkMode:false,checks:[],unitsOnly:false,act:false,actDigits:[]},read(KEY,{}));
+const state=Object.assign({depth:50,reverse:true,concentration:true,filter:'all',focus:0,svMode:'columns',archive:false,patternArchive:false,fort:true,parity:'all',sum:false,numbers:true,empty:0,reduce:0,marks:[],checkMode:false,checks:[],unitsOnly:false,act:false,actDigits:[]},read(KEY,{}));
 state.empty=Math.max(0,Math.min(10,Math.trunc(Number(state.empty)||0)));
 const checks=new Set(Array.isArray(state.checks)?state.checks.filter(k=>typeof k==='string'&&/^(?:\d+:[1-9]|s:\d+:(?:[1-9]|10))$/.test(k)):[]);
 const actDigits=new Set(Array.isArray(state.actDigits)?state.actDigits.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=9):[]);
@@ -157,6 +157,60 @@ function columnPatterns(all){
  add('ЗЕР',[z,11-z]);
  return [...found].map(([col,signals])=>({col,signals})).sort((x,y)=>y.signals.length-x.signals.length||x.col-y.col);
 }
+// Save only forecasts actually displayed before their target draw. Historical reconstructions stay separate.
+function validFigurePatterns(patterns){
+ if(!Array.isArray(patterns))return [];
+ return patterns.filter(p=>Number.isInteger(p?.col)&&p.col>=1&&p.col<=10&&Array.isArray(p.signals)).map(p=>({
+  col:p.col,signals:p.signals.filter(sig=>columnMethods.some(m=>m[0]===sig?.method)&&Array.isArray(sig.seq)&&sig.seq.length>=2&&sig.seq.length<=4&&sig.seq.every(n=>Number.isInteger(n)&&n>=1&&n<=10)&&sig.seq.at(-1)===p.col).map(sig=>({method:sig.method,seq:sig.seq,note:typeof sig.note==='string'?sig.note:''}))
+ })).filter(p=>p.signals.length);
+}
+const figureArchive=new Map();
+for(const rec of (Array.isArray(read(FIGURE_ARCH,[]))?read(FIGURE_ARCH,[]):[])){
+ if(!Number.isSafeInteger(rec?.target)||rec.target<=0||rec.source!==rec.target-1)continue;
+ const patterns=validFigurePatterns(rec.patterns);
+ if(patterns.length)figureArchive.set(rec.target,{target:rec.target,source:rec.source,patterns,createdAt:String(rec.createdAt||'')});
+}
+function freezeFigures(all){
+ const latest=all.at(-1);if(!latest)return [];
+ const source=Number(latest.draw),target=source+1;
+ if(figureArchive.has(target))return figureArchive.get(target).patterns;
+ const patterns=columnPatterns(all);
+ if(patterns.length){
+  figureArchive.set(target,{source,target,patterns,createdAt:new Date().toISOString()});
+  try{localStorage.setItem(FIGURE_ARCH,JSON.stringify([...figureArchive.values()].sort((a,b)=>a.target-b.target).slice(-2000)))}catch{}
+  if(figureArchive.size>2000){const oldest=Math.min(...figureArchive.keys());figureArchive.delete(oldest)}
+ }
+ return patterns;
+}
+function figureTag(method){
+ const m=columnMethods.find(x=>x[0]===method);
+ return '<span class="m1-pat-tag m1-pat-'+m[2]+'" title="'+esc(m[1])+'">'+m[0]+'</span>';
+}
+function figureHistory(all){
+ const limit=Math.min(500,Math.max(1,Number(state.depth)||50)),history=[];
+ for(let i=all.length-1;i>=Math.max(1,all.length-limit);i--){
+  const d=all[i],target=Number(d.draw),actual=drawColumn(d),saved=figureArchive.get(target);
+  if(!Number.isInteger(actual)||actual<1||actual>10)continue;
+  if(!saved&&Number(all[i-1].draw)!==target-1)continue;
+  const patterns=saved?saved.patterns:columnPatterns(all.slice(Math.max(0,i-3),i));
+  if(!patterns.length)continue;
+  history.push({target,actual,date:String(d.date||''),time:String(d.time||''),saved:!!saved,patterns});
+ }
+ return history;
+}
+function renderFigureArchive(all){
+ const history=figureHistory(all),scores=new Map(columnMethods.map(m=>[m[0],{n:0,hit:0}]));
+ const cards=history.map(r=>{
+  const hit=r.patterns.some(p=>p.col===r.actual);
+  const items=r.patterns.flatMap(p=>p.signals.map(sig=>{
+   const correct=p.col===r.actual,score=scores.get(sig.method);score.n++;if(correct)score.hit++;
+   return '<div class="m1-fig-line">'+figureTag(sig.method)+' <span>'+esc(sig.seq.slice(0,-1).join(' → '))+' → <b>['+p.col+']</b></span><b class="'+(correct?'m1-fig-hit':'m1-fig-miss')+'" aria-label="'+(correct?'Попадание':'Промах')+'">'+(correct?'✓':'✗')+'</b></div>';
+  })).join('');
+  return '<article class="m1-fig-card"><div class="m1-fig-top"><b>№'+r.target+'</b><small>'+esc(r.date+' '+r.time)+'</small><b class="'+(hit?'m1-fig-hit':'m1-fig-miss')+'">Факт: ст'+r.actual+' '+(hit?'✓':'✗')+'</b></div><small class="m1-fig-source">'+(r.saved?'Зафиксирован до появления факта':'Расчёт по предыдущим тиражам')+'</small><div class="m1-fig-lines">'+items+'</div></article>';
+ }).join('');
+ const summary=columnMethods.map(m=>{const x=scores.get(m[0]);return '<span>'+figureTag(m[0])+' '+x.hit+'/'+x.n+'</span>'}).join('');
+ return '<section id="m1FigureArchive" class="m1-fig-archive"><div class="m1-fig-head"><strong>Архив по фигурам</strong><small>'+history.length+' тиражей</small></div><div class="m1-fig-score">'+summary+'</div><p class="m1-info">Попадания / сигналы. Сохранённые прогнозы и восстановленные расчёты помечены отдельно; последние рассчитаны без знания результата следующего тиража.</p>'+(cards||'<p class="m1-info">Нет завершённых прогнозов.</p>')+'</section>';
+}
 function m1NextDrawTime(latest){
  if(!latest||typeof COMBO_DRAW_TIMES==='undefined')return '';
  const m=String(latest.time||'').match(/([01]?\d|2[0-3]):([0-5]\d)/);
@@ -165,11 +219,11 @@ function m1NextDrawTime(latest){
  return slot<0?'':COMBO_DRAW_TIMES[(slot+1)%COMBO_DRAW_TIMES.length];
 }
 function columnForecast(all){
- const latest=all.at(-1),patterns=columnPatterns(all),nextTime=m1NextDrawTime(latest);
- const tag=method=>{const m=columnMethods.find(x=>x[0]===method);return '<span class="m1-pat-tag m1-pat-'+m[2]+'" title="'+esc(m[1])+'">'+m[0]+'</span>'};
+ const latest=all.at(-1),patterns=freezeFigures(all),nextTime=m1NextDrawTime(latest);
+ const tag=figureTag;
  const legend=columnMethods.map(m=>'<span>'+tag(m[0])+' <span>'+esc(m[1])+'</span></span>').join('');
  const cards=patterns.map(p=>'<div class="m1-pat-card"><div class="m1-pat-col"><small>СТОЛБ</small><b>'+p.col+'</b></div><div class="m1-pat-lines">'+p.signals.map(sig=>'<div>'+tag(sig.method)+' <span>'+sig.seq.slice(0,-1).join(' → ')+' → <b>['+p.col+']</b></span>'+(sig.note?' <small>'+esc(sig.note)+'</small>':'')+'</div>').join('')+'</div></div>').join('');
- return '<section id="m1ColumnForecast" class="m1-pat-panel" aria-label="Возможные столбы"><div class="m1-pat-head"><strong>Возможные столбы</strong><span class="m1-pat-when">'+(latest?'на тираж №'+(Number(latest.draw)+1)+(nextTime?'<span class="m1-pat-time">'+esc(nextTime)+' МСК</span>':'<span class="m1-pat-time">Время уточняется</span>'):'Нет тиражей')+'</span></div><div class="m1-pat-legend">'+legend+'</div>'+(cards||'<p class="m1-info">Недостаточно данных.</p>')+'<p class="m1-info m1-pat-note">Экспериментальные цепочки по последним последовательным тиражам; совпадение условий не доказывает преимущество.</p></section>';
+ return '<section id="m1ColumnForecast" class="m1-pat-panel" aria-label="Возможные столбы"><div class="m1-pat-head"><strong>Возможные столбы</strong><button type="button" data-m1="pattern-archive" class="m1-fig-toggle '+(state.patternArchive?'on':'')+'" aria-expanded="'+!!state.patternArchive+'">АРХ</button><span class="m1-pat-when">'+(latest?'на тираж №'+(Number(latest.draw)+1)+(nextTime?'<span class="m1-pat-time">'+esc(nextTime)+' МСК</span>':'<span class="m1-pat-time">Время уточняется</span>'):'Нет тиражей')+'</span></div><div class="m1-pat-legend">'+legend+'</div>'+(cards||'<p class="m1-info">Недостаточно данных.</p>')+'<p class="m1-info m1-pat-note">Экспериментальные цепочки по последним последовательным тиражам; совпадение условий не доказывает преимущество.</p>'+(state.patternArchive?renderFigureArchive(all):'')+'</section>';
 }
 function render(){
  const panel=el('m1Panel');if(!panel)return;
@@ -253,6 +307,7 @@ document.addEventListener('click',e=>{
  const action=btn.dataset.m1,value=btn.dataset.value;
  if(action==='close'){setMatrixSlotMode(1);return}
  if(action==='concentration'){state.concentration=!isConcentration();state.focus=0;}
+ if(action==='pattern-archive'){state.patternArchive=!state.patternArchive;save();render();if(state.patternArchive)el('m1FigureArchive')?.scrollIntoView({block:'start',behavior:'smooth'});return}
  if(action==='filter'){state.filter=String(state.filter)===String(value)?'all':value;state.focus=0;/* already frozen prediction stays unchanged until verified */}
  if(action==='sum')state.sum=!state.sum;
  if(action==='check')state.checkMode=!state.checkMode;
@@ -339,7 +394,8 @@ const style=document.createElement('style');style.id='m1-styles';style.textConte
 "#m1Panel .m1-pat-lines{min-width:0;display:grid;gap:5px;font-size:12px}#m1Panel .m1-pat-lines small{color:#a7becf;font-size:10px}",
 "#m1Panel .m1-pat-note{margin:6px 0 0}",
 "#m1Panel.m1-simple-mode .m1-col-k{width:6.6%}#m1Panel .m1-sv-simple{background:transparent;color:#d9e8f1}",
-"#m1Panel #m1Empty{accent-color:#b76bff}#m1Panel .m1-empty td[data-m1-cell]{cursor:pointer}#m1Panel .m1-empty th{color:#aac2d5}"
+"#m1Panel #m1Empty{accent-color:#b76bff}#m1Panel .m1-empty td[data-m1-cell]{cursor:pointer}#m1Panel .m1-empty th{color:#aac2d5}",
+"#m1Panel .m1-fig-toggle{font-size:11px;min-height:28px;padding:4px 8px}#m1Panel .m1-fig-archive{margin-top:9px;padding-top:8px;border-top:1px solid #41617a;scroll-margin-top:12px}#m1Panel .m1-fig-head,#m1Panel .m1-fig-top{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center}#m1Panel .m1-fig-head small,#m1Panel .m1-fig-top small,#m1Panel .m1-fig-source{font-size:10px;color:#b5c9d9}#m1Panel .m1-fig-score{display:flex;gap:5px 8px;flex-wrap:wrap;margin:7px 0;font-size:11px}#m1Panel .m1-fig-card{border:1px solid #335269;border-radius:8px;padding:7px;margin:6px 0;background:#102d43}#m1Panel .m1-fig-lines{display:grid;gap:4px;margin-top:5px}#m1Panel .m1-fig-line{display:grid;grid-template-columns:42px minmax(0,1fr) 22px;gap:5px;align-items:center;font-size:12px}#m1Panel .m1-fig-hit{color:#87f4ad}#m1Panel .m1-fig-miss{color:#ff9299}"
 ].join('\n');document.head.appendChild(style);
 window.comboM1Render=render;window.comboM1Refresh=settle;
 })();
