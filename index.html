@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061321">
-<meta name="app-build" content="combo-48157">
-<meta name="app-version" content="4.8.157">
-<link rel="manifest" href="manifest.webmanifest?v=combo-48157">
+<meta name="app-build" content="combo-48158">
+<meta name="app-version" content="4.8.158">
+<link rel="manifest" href="manifest.webmanifest?v=combo-48158">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="xray-v1.css?v=combo-48157">
-<link rel="stylesheet" href="m5-mirrored-matrix-v1.css?v=combo-48157">
+<link rel="stylesheet" href="xray-v1.css?v=combo-48158">
+<link rel="stylesheet" href="m5-mirrored-matrix-v1.css?v=combo-48158">
 <title>COMBO KENO</title>
 <style>
 :root{--bg:#04111e;--p:#0c2135;--p2:#102a43;--line:#274863;--text:#f3f8fc;--muted:#9eb0c1;--green:#6fd33f;--green2:#2e8f2b;--gold:#ffbd23;--red:#ff453a;--blue:#35a9ff}
@@ -363,6 +363,23 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #m3Count{width:7ch;box-sizing:content-box;padding:5px;border:1px solid #638299;border-radius:5px;background:#19364c;color:white;font:inherit}#m3Groups .m3-toolbar label{display:inline-block}#m3Pages{margin-top:5px}
 #tableDrawer.matrix-slot-open > .tableFeatureControls,#tableDrawer.matrix-slot-open > #tableNextDraw,#tableDrawer.matrix-slot-open > #tableDrawerBody{display:none!important}
 #tableDrawer.matrix-slot-open:not(.m4-open) > #tableMatrixPanel{display:none!important}
+
+#m3Groups #m3ForecastToggle{padding:5px 12px;border:1px solid #638299;border-radius:6px;color:white;background:#19364c}
+#m3Groups #m3ForecastToggle[aria-pressed=true],#m3Groups #m3ForecastArchiveToggle[aria-pressed=true]{background:#24743f;border-color:#86e6a2}
+@media(max-width:600px){#m3Groups #m3ForecastToggle{order:1}}
+#m3Groups #m3Forecast,#m3Groups #m3ForecastArchive{margin:7px 0;padding:8px;border:1px solid #36576d;border-radius:10px;background:#0b263a;font-size:12px;color:#e5f1fb}
+#m3Groups #m3Forecast[hidden],#m3Groups #m3ForecastArchive[hidden],#m3Groups #m3ForecastArchiveBar[hidden]{display:none!important}
+#m3Groups .m3-fc-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+#m3Groups .m3-fc-head small,#m3Groups .m3-fc-note{color:#b4cadb;font-size:10px;line-height:1.35}
+#m3Groups .m3-fc-candidates{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap}
+#m3Groups .m3-fc-item{flex:1;min-width:72px;padding:5px;border-radius:7px;background:#17394e;text-align:center;border:1px solid #3e6078}
+#m3Groups .m3-fc-item b{display:block;color:#ffdb70;font-size:17px}
+#m3Groups .m3-fc-item small{font-size:10px;color:#c5dceb}
+#m3Groups #m3ForecastArchiveBar{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:12px}
+#m3Groups #m3ForecastArchiveToggle{background:#19364c;border:1px solid #638299;color:white;border-radius:7px;padding:6px 12px;font-weight:800}
+#m3Groups .m3-fc-record{padding:6px 0;border-bottom:1px solid #36576d;font-size:12px}
+#m3Groups .m3-fc-record:last-child{border:0}
+#m3Groups .m3-fc-hit{color:#73e6a1}#m3Groups .m3-fc-miss{color:#ff9797}
 #m3Groups .m3-toolbar{text-align:left;font-weight:800;padding:6px 0}
 #m3Groups th,#m3Groups td{border:1px solid #405971;padding:3px 1px}
 #m3Groups th:first-child{width:25%}
@@ -391,7 +408,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 </style></head>
 <body>
 <div class="app">
-<header class="top"><img class="logo" src="icon-192.png" alt=""><div><div class="title">COMBO KENO</div><div id="dbline" class="dbline">База загружается…</div><div class="topmeta"><span class="version">Версия v4.8.157</span><button id="refreshBtn" class="refresh" type="button">↻ Обновить</button></div></div></header>
+<header class="top"><img class="logo" src="icon-192.png" alt=""><div><div class="title">COMBO KENO</div><div id="dbline" class="dbline">База загружается…</div><div class="topmeta"><span class="version">Версия v4.8.158</span><button id="refreshBtn" class="refresh" type="button">↻ Обновить</button></div></div></header>
 <div id="refreshStatus" class="refresh-status hidden" role="status" aria-live="polite"></div>
 
 <section id="our" class="section on">
@@ -424,7 +441,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   <div class="tableMatrixSwitchRow"><button id="closeTableDrawer" type="button">▼</button><div id="tableLayoutModes" class="tableLayoutModes" role="group" aria-label="Виды таблицы"><button type="button" data-table-layout="1" aria-pressed="false" title="Т1: стандартная таблица 10 × 8">Т1</button><button type="button" data-table-layout="2" aria-pressed="false" title="Т2: зеркальная таблица, пары чисел">Т2</button><button type="button" data-table-layout="3" aria-pressed="false" title="Т3: девять вертикальных столбцов 1, 2, 4, 8, 7, 5 | 3, 6, 9">Т3</button><button type="button" data-table-layout="4" aria-pressed="false" title="Т4: место для следующей таблицы">Т4</button><button type="button" data-table-layout="5" aria-pressed="false" title="Т5: переходы за день и остаток группы">Т5</button><button type="button" data-table-layout="6" aria-pressed="false" title="Т6: строки 1, 11, …, 71 — до 10, 20, …, 80">Т6</button><button type="button" data-table-layout="7" aria-pressed="false" title="Т7: шаги, линии и архив">Т7</button></div></div>
   <div class="tableMatrixSlotRow"><span class="tableSlotCaption">Матрицы</span><div id="tableMatrixModes" class="tableLayoutModes" role="group" aria-label="Матрицы М1–М5"><button type="button" data-matrix-slot="1" aria-pressed="false" title="М1: матрица концентраций к1–к9, колонка Св, архив анализа">М1</button><button type="button" data-matrix-slot="2" aria-pressed="false" title="М2: матрица строк по тиражам — 8 диапазонов по 10 чисел">М2</button><button type="button" data-matrix-slot="3" aria-pressed="false" title="М3: выход победившего столба из группы предыдущего тиража">М3</button><button type="button" data-matrix-slot="4" aria-pressed="false" title="М4: большая матрица столбов">М4</button><button type="button" data-matrix-slot="5" aria-pressed="false" title="М5: две зеркальные матрицы с прокруткой пальцем">М5</button></div></div>
   <div id="m1Panel" hidden></div>
-  <div id="m2RowsPanel" hidden></div><section id="m3Groups" hidden><div class="m3-toolbar"><div class="m3-controls"><div class="m3-heading"><span id="m3Title">М3 · Выход из групп</span><div id="m3ColFilter" role="group" aria-label="Показать или скрыть столбцы"><button type="button" data-m3-col="1" aria-pressed="true" aria-label="Столбец 1" title="Столбец 1">1</button><button type="button" data-m3-col="3" aria-pressed="true" aria-label="Столбец 3" title="Столбец 3">3</button><button type="button" data-m3-col="5" aria-pressed="true" aria-label="Столбец 5" title="Столбец 5">5</button><button type="button" data-m3-col="7" aria-pressed="true" aria-label="Столбец 7" title="Столбец 7">7</button><button type="button" data-m3-col="9" aria-pressed="true" aria-label="Столбец 9" title="Столбец 9">9</button><button type="button" data-m3-col="2" aria-pressed="true" aria-label="Столбец 2" title="Столбец 2">2</button><button type="button" data-m3-col="4" aria-pressed="true" aria-label="Столбец 4" title="Столбец 4">4</button><button type="button" data-m3-col="6" aria-pressed="true" aria-label="Столбец 6" title="Столбец 6">6</button><button type="button" data-m3-col="8" aria-pressed="true" aria-label="Столбец 8" title="Столбец 8">8</button><button type="button" data-m3-col="10" aria-pressed="true" aria-label="Столбец 10" title="Столбец 10">0</button></div></div> <button id="m3Numbers" type="button" aria-label="Числа тиража по группам" aria-pressed="false">Чис</button> <span class="m3-selection-tools"><button id="m3Units" type="button" aria-label="Только последняя цифра" title="Только последняя цифра" aria-pressed="false">01</button> <button id="m3Tens" type="button" aria-label="Только десятки" title="Только десятки" aria-pressed="false">02</button> <button id="m3Target" type="button" aria-label="Отмечать числа во всей М3" title="Отмечать числа во всей М3" aria-pressed="false">🎯</button></span> <label>Тиражей <input id="m3Count" type="number" inputmode="numeric" min="1" step="1" value="50"></label><button id="m3Flip" type="button" aria-label="Перевернуть числа" title="Перевернуть числа" aria-pressed="false">🔁</button><button type="button" id="m3Repeat" aria-pressed="false" aria-label="Переходы из предыдущего тиража" title="Переходы из предыдущего тиража">P</button><button type="button" id="m3Mirror" aria-pressed="false" aria-label="Зеркальные пары" title="Подсветить зеркальные пары в тираже">🪞</button></div><div id="m3Pages" hidden><button type="button" id="m3Newer">Новее</button> <span id="m3Range"></span> <button type="button" id="m3Older">Старее</button></div></div><table aria-labelledby="m3Title"><thead><tr><th scope="col">Тираж</th><th scope="col">гр0</th><th scope="col">гр1</th><th scope="col">гр2</th><th scope="col">гр3</th><th scope="col">гр4+</th></tr></thead><tbody id="m3Rows"></tbody></table></section>
+  <div id="m2RowsPanel" hidden></div><section id="m3Groups" hidden><div class="m3-toolbar"><div class="m3-controls"><div class="m3-heading"><span id="m3Title">М3 · Выход из групп</span><div id="m3ColFilter" role="group" aria-label="Показать или скрыть столбцы"><button type="button" data-m3-col="1" aria-pressed="true" aria-label="Столбец 1" title="Столбец 1">1</button><button type="button" data-m3-col="3" aria-pressed="true" aria-label="Столбец 3" title="Столбец 3">3</button><button type="button" data-m3-col="5" aria-pressed="true" aria-label="Столбец 5" title="Столбец 5">5</button><button type="button" data-m3-col="7" aria-pressed="true" aria-label="Столбец 7" title="Столбец 7">7</button><button type="button" data-m3-col="9" aria-pressed="true" aria-label="Столбец 9" title="Столбец 9">9</button><button type="button" data-m3-col="2" aria-pressed="true" aria-label="Столбец 2" title="Столбец 2">2</button><button type="button" data-m3-col="4" aria-pressed="true" aria-label="Столбец 4" title="Столбец 4">4</button><button type="button" data-m3-col="6" aria-pressed="true" aria-label="Столбец 6" title="Столбец 6">6</button><button type="button" data-m3-col="8" aria-pressed="true" aria-label="Столбец 8" title="Столбец 8">8</button><button type="button" data-m3-col="10" aria-pressed="true" aria-label="Столбец 10" title="Столбец 10">0</button></div></div> <button id="m3Numbers" type="button" aria-label="Числа тиража по группам" aria-pressed="false">Чис</button> <span class="m3-selection-tools"><button id="m3Units" type="button" aria-label="Только последняя цифра" title="Только последняя цифра" aria-pressed="false">01</button> <button id="m3Tens" type="button" aria-label="Только десятки" title="Только десятки" aria-pressed="false">02</button> <button id="m3Target" type="button" aria-label="Отмечать числа во всей М3" title="Отмечать числа во всей М3" aria-pressed="false">🎯</button></span> <label>Тиражей <input id="m3Count" type="number" inputmode="numeric" min="1" step="1" value="50"></label><button id="m3ForecastToggle" type="button" aria-label="Прогноз по похожим ситуациям М3" title="Прогноз по последним 66 тиражам" aria-pressed="false">⏳</button><button id="m3Flip" type="button" aria-label="Перевернуть числа" title="Перевернуть числа" aria-pressed="false">🔁</button><button type="button" id="m3Repeat" aria-pressed="false" aria-label="Переходы из предыдущего тиража" title="Переходы из предыдущего тиража">P</button><button type="button" id="m3Mirror" aria-pressed="false" aria-label="Зеркальные пары" title="Подсветить зеркальные пары в тираже">🪞</button></div><div id="m3Pages" hidden><button type="button" id="m3Newer">Новее</button> <span id="m3Range"></span> <button type="button" id="m3Older">Старее</button></div></div><section id="m3Forecast" hidden aria-live="polite"></section><table aria-labelledby="m3Title"><thead><tr><th scope="col">Тираж</th><th scope="col">гр0</th><th scope="col">гр1</th><th scope="col">гр2</th><th scope="col">гр3</th><th scope="col">гр4+</th></tr></thead><tbody id="m3Rows"></tbody></table><div id="m3ForecastArchiveBar" hidden><button type="button" id="m3ForecastArchiveToggle" aria-pressed="false">АРХ</button><span id="m3ForecastArchiveStats"></span></div><section id="m3ForecastArchive" hidden></section></section>
   <div class="tableFeatureControls"><button id="tableMatrixBtn" type="button" aria-pressed="false" title="Открыть или закрыть матрицу столбов">МАТР</button><button id="tableTrgBtn" type="button" aria-pressed="false" title="Режим малых треугольников">🔺 TRG</button></div>
   <div id="tableNextDraw" class="tableNextDraw" aria-live="polite">Ожидание данных последнего тиража</div>
   <section id="m5MirrorPanel" aria-label="М5 · Две зеркальные матрицы" hidden></section>
@@ -438,15 +455,15 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <button class="nav" data-sec="history"><b>◷</b>История</button>
 </div><div class="footrow2">
 <button id="tableDrawerBtn" class="nav" type="button"><b>📊</b>Таблица</button>
-<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=combo-48157'"><b>🔁</b>Интервалы</button>
+<button id="intervalsBtn" class="nav" type="button" onclick="location.href='./k7-interval-builder.html?v=combo-48158'"><b>🔁</b>Интервалы</button>
 <div class="navSpacer"></div><div class="navSpacer"></div>
 </div></div></nav>
 
-<script src="t7.js?v=combo-48157"></script>
-<script src="xray-engine-v1.js?v=combo-48157"></script>
-<script src="xray-ui-v1.js?v=combo-48157"></script>
-<script src="xray-archive-tools-v1.js?v=combo-48157"></script>
-<script src="xray-analog-columns-v1.js?v=combo-48157"></script>
+<script src="t7.js?v=combo-48158"></script>
+<script src="xray-engine-v1.js?v=combo-48158"></script>
+<script src="xray-ui-v1.js?v=combo-48158"></script>
+<script src="xray-archive-tools-v1.js?v=combo-48158"></script>
+<script src="xray-analog-columns-v1.js?v=combo-48158"></script>
 <script>
 'use strict';
 
@@ -1340,6 +1357,117 @@ for(const button of m3ColumnButtons){
   renderM3Groups();
  });
 }
+
+const M3_FC_KEY='combo-m3-forecast-v1',M3_FC_WINDOW=66,M3_FC_CONTEXT=3;
+let m3FcEnabled=false,m3FcOpen=false,m3FcLimit=100,m3FcRecords=[];
+try{
+ const saved=JSON.parse(localStorage.getItem(M3_FC_KEY)||'{}');
+ m3FcEnabled=saved.enabled===true;
+ m3FcRecords=(Array.isArray(saved.records)?saved.records:[]).filter(r=>Number.isSafeInteger(r?.target)&&r.target>0&&r.source===r.target-1&&Array.isArray(r.candidates)&&r.candidates.length>=1&&r.candidates.length<=3&&new Set(r.candidates.map(c=>c.col)).size===r.candidates.length&&r.candidates.every(c=>Number.isInteger(c.col)&&c.col>=1&&c.col<=10&&Number.isInteger(c.group)&&c.group>=0&&c.group<=4&&Number.isFinite(c.score)&&Number.isInteger(c.examples))&&Number.isInteger(r.samples)&&r.samples>0).slice(-2000);
+}catch{}
+const m3FcSave=()=>{try{localStorage.setItem(M3_FC_KEY,JSON.stringify({enabled:m3FcEnabled,records:m3FcRecords}))}catch{}};
+const m3FcGroup=g=>g===4?'4+':String(g);
+const m3FcValid=d=>d&&Number.isSafeInteger(Number(d.draw))&&Array.isArray(d.balls)&&d.balls.length===20&&new Set(d.balls.map(Number)).size===20&&d.balls.every(n=>Number.isInteger(Number(n))&&n>=1&&n<=80);
+function m3FcState(rows,i){
+ if(i<2)return null;
+ const ds=rows.slice(i-2,i+1);
+ if(ds.length!==3||!ds.every(m3FcValid)||Number(ds[1].draw)!==Number(ds[0].draw)+1||Number(ds[2].draw)!==Number(ds[1].draw)+1)return null;
+ const groups=ds.map(d=>comboColumnCounts(d).map(cmOccupancyBucket));
+ const hist=groups.map(g=>{const h=Array(5).fill(0);g.slice(1).forEach(n=>h[n]++);return h});
+ const repeats=[];
+ for(let j=1;j<3;j++){
+  const prev=new Set(ds[j-1].balls.map(Number)),r=Array(11).fill(0);
+  ds[j].balls.forEach(n=>{if(prev.has(Number(n)))r[comboColOf(n)]++});repeats.push(r);
+ }
+ return {groups,hist,repeats,winners:ds.map(drawColumn)};
+}
+function m3FcCalculate(all){
+ const rows=all.slice(-M3_FC_WINDOW),end=rows.length-1,latest=m3FcState(rows,end);
+ if(!latest)return null;
+ const samples=[];
+ for(let i=2;i<end;i++){
+  const state=m3FcState(rows,i),next=rows[i+1];
+  if(!state||!m3FcValid(next)||Number(next.draw)!==Number(rows[i].draw)+1)continue;
+  const winner=drawColumn(next);if(!Number.isInteger(winner)||winner<1||winner>10)continue;
+  samples.push({state,winner,source:Number(rows[i].draw)});
+ }
+ if(samples.length<10)return null;
+ const candidates=[];
+ for(let col=1;col<=10;col++){
+  let hit=0,total=0,examples=0;
+  for(const sample of samples){
+   const b=sample.state,a=latest;
+   let dist=0;
+   // Compare current and previous two occupancy states of this column and all ten groups.
+   for(let j=0;j<3;j++){
+    const weight=[0.6,1,1.8][j];
+    const columnDistance=Math.abs(a.groups[j][col]-b.groups[j][col]);
+    const totalDistance=a.groups[j].slice(1).reduce((v,n,k)=>v+Math.abs(n-b.groups[j][k+1]),0)/10;
+    const histogramDistance=a.hist[j].reduce((v,n,k)=>v+Math.abs(n-b.hist[j][k]),0)/10;
+    const sameWinner=(a.winners[j]===col)===(b.winners[j]===col)?0:.5;
+    dist+=weight*(columnDistance+0.65*totalDistance+0.5*histogramDistance+sameWinner);
+   }
+   for(let j=0;j<2;j++)dist+=0.7*Math.abs(a.repeats[j][col]-b.repeats[j][col]);
+   const weight=Math.exp(-dist/3);
+   total+=weight;
+   if(sample.winner===col){hit+=weight;examples++}
+  }
+  // Stabilize sparse analog scores towards the exchangeable 10% reference.
+  const score=(hit+0.2)/(total+2);
+  if(examples>0)candidates.push({col,group:latest.groups[2][col],score,examples});
+ }
+ candidates.sort((a,b)=>b.score-a.score||b.examples-a.examples||a.col-b.col);
+ return {source:Number(rows[end].draw),target:Number(rows[end].draw)+1,samples:samples.length,depth:rows.length,candidates:candidates.slice(0,3)};
+}
+function m3FcUpdate(all){
+ if(!all.length)return;
+ const latest=Number(all.at(-1).draw);
+ let changed=false;
+ // Record only real outcomes, never invent a forecast for a missed draw.
+ const find=n=>{let lo=0,hi=all.length-1;while(lo<=hi){const mid=(lo+hi)>>1,v=Number(all[mid].draw);if(v===n)return all[mid];if(v<n)lo=mid+1;else hi=mid-1}return null};
+ for(const r of m3FcRecords){
+  if(Number.isInteger(r.actual))continue;
+  if(r.target>latest)continue;
+  const d=find(r.target),winner=d&&drawColumn(d);
+  if(Number.isInteger(winner)&&winner>=1&&winner<=10){r.actual=winner;r.factDate=String(d.date||'');r.factTime=String(d.time||'');changed=true}
+ }
+ if(m3FcEnabled&&!m3FcRecords.some(r=>r.target===latest+1)){
+  const plan=m3FcCalculate(all);
+  if(plan?.candidates.length){
+   m3FcRecords.push({...plan,createdAt:new Date().toISOString(),actual:null});
+   m3FcRecords=m3FcRecords.slice(-2000);
+   changed=true;
+  }
+ }
+ if(changed)m3FcSave();
+}
+function m3FcRender(){
+ const box=$('m3Forecast'),bar=$('m3ForecastArchiveBar'),arch=$('m3ForecastArchive');
+ if(!box||!bar||!arch)return;
+ $('m3ForecastToggle').setAttribute('aria-pressed',String(m3FcEnabled));
+ $('m3ForecastArchiveToggle').setAttribute('aria-pressed',String(m3FcOpen));
+ box.hidden=bar.hidden=!m3FcEnabled;arch.hidden=!m3FcEnabled||!m3FcOpen;
+ if(!m3FcEnabled)return;
+ const r=m3FcRecords.find(x=>x.target===Number(DRAWS.at(-1)?.draw)+1);
+ if(r){
+  box.innerHTML='<div class="m3-fc-head"><b>Возможные столбы</b><small>№'+r.target+'</small></div><div class="m3-fc-candidates">'+r.candidates.map(c=>'<div class="m3-fc-item"><b>ст'+c.col+'</b><small>гр'+m3FcGroup(c.group)+' · '+(c.score*100).toFixed(1)+' балла</small></div>').join('')+'</div><div class="m3-fc-note">Окно '+(Number.isInteger(r.depth)?r.depth:66)+' тиражей · '+r.samples+' завершённых аналогов. Сравнение последних трёх состояний. Баллы — не вероятность; преимущество не подтверждено.</div>';
+ }else box.textContent='Недостаточно последовательных тиражей для расчёта.';
+ const done=m3FcRecords.filter(x=>Number.isInteger(x.actual)),hits=done.filter(x=>x.candidates.some(c=>c.col===x.actual)).length;
+ const baseline=done.length?done.reduce((sum,x)=>sum+x.candidates.length,0)/done.length*10:0;
+ $('m3ForecastArchiveStats').textContent=done.length?'Попадания '+hits+'/'+done.length+' · случайная база '+baseline.toFixed(0)+'%':'Нет завершённых прогнозов';
+ if(m3FcOpen){
+  const list=m3FcRecords.slice().reverse();
+  arch.innerHTML='<div class="m3-fc-head"><b>Архив прогнозов</b><small>'+list.length+' записей</small></div><div class="m3-fc-note">Записи фиксируются до загрузки факта. Пропущенные прогнозы не восстанавливаются.</div>'+list.slice(0,m3FcLimit).map(x=>{
+   const hit=x.candidates.some(c=>c.col===x.actual),known=Number.isInteger(x.actual);
+   const date=String(x.factDate||'').replace(/[^0-9.]/g,''),time=String(x.factTime||'').replace(/[^0-9:]/g,'');
+   return '<div class="m3-fc-record"><strong>№'+x.target+'</strong> <small>'+date+' '+time+'</small><div>Прогноз: '+x.candidates.map(c=>'ст'+c.col+' (гр'+m3FcGroup(c.group)+')').join(' · ')+'</div><div class="'+(known?(hit?'m3-fc-hit':'m3-fc-miss'):'')+'">'+(known?'Факт: ст'+x.actual+(hit?' ✓':' ✗'):'Ожидается факт')+'</div></div>';
+  }).join('')+(list.length>m3FcLimit?'<button type="button" id="m3FcMore">Ещё 100</button>':'');
+ }
+}
+$('m3ForecastToggle').addEventListener('click',()=>{m3FcEnabled=!m3FcEnabled;m3FcSave();m3FcUpdate(DRAWS);m3FcRender()});
+$('m3ForecastArchiveToggle').addEventListener('click',()=>{m3FcOpen=!m3FcOpen;m3FcRender()});
+$('m3ForecastArchive').addEventListener('click',e=>{if(e.target.id==='m3FcMore'){m3FcLimit+=100;m3FcRender()}});
+
 function renderM3Groups(){
  const panel=$('m3Groups');
  panel.hidden=matrixSlotMode!==3;
@@ -1414,6 +1542,7 @@ function renderM3Groups(){
   rows.push('<tr>'+title+cells.join('')+'</tr>');
  }
  $('m3Rows').innerHTML=rows.join('');
+ m3FcUpdate(DRAWS);m3FcRender();
 }
 function toggleM3Digit(e){
  const button=e.currentTarget,active=button.getAttribute('aria-pressed')!=='true';
@@ -1590,7 +1719,7 @@ function renderPick(){$('pickgrid').innerHTML=Array.from({length:80},(_,i)=>i+1)
 function hitCell(h,selectedCount){const prize=prizeForHits(selectedCount,h);if(prize){return `<div class="hitbox"><div class="hits fire"><span class="flame">🔥</span><span>${h}</span></div><div class="prize">Сумма<br>${money(prize)}</div></div>`}const cl=h===0?'z':h>=2?'h':'o';return `<div class="hitbox"><div class="hits ${cl}">${h}</div></div>`}
 function historyBalls(d){return historyOrder==='asc'?[...d.balls].sort((a,b)=>a-b):d.balls}
 function histRow(d,nums){const balls=historyBalls(d);const transitions=historyTransitions&&window.ComboHistoryTransitions?window.ComboHistoryTransitions(d):new Set();return `<div class="hrow"><div class="hcell"><div class="hdraw">${d.draw}</div><div class="hsub">Столб ${drawColumn(d)??'—'}</div><div class="hdate">${d.date} ${d.time}</div></div><div class="hcell">${hitCell(hitsFor(nums,d),nums.length)}</div><div class="hcell drawnums">${balls.map(n=>`<span class="dn ${nums.includes(n)?'hit':''} ${historyMarks.has(n)?'mark':''} ${transitions.has(Number(n))?'transition':''}" data-hn="${n}" role="button" tabindex="0" aria-pressed="${historyMarks.has(n)?'true':'false'}">${fmt(n)}</span>`).join('')}</div></div>`}
-function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=combo-48157">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
+function orderSwitchHTML(){return `${new URLSearchParams(location.search).has('intervalK7')?'<a href="./k7-interval-builder.html?v=combo-48158">← Сохранённые K7 · Интервалы</a>':''}<div class="historyTools"><button type="button" data-history-order="draw" class="${historyOrder==='draw'?'active':''}">🎲 Выпадение</button><button type="button" data-history-order="asc" class="${historyOrder==='asc'?'active':''}">➡️ Возрастание</button><button id="historyTransitionsBtn" type="button" class="${historyTransitions?'active':''}" aria-pressed="${historyTransitions}">🔸 Переходы</button></div>`}
 function bindHistoryOrder(){const transitions=$('historyTransitionsBtn');if(transitions)transitions.onclick=()=>{historyTransitions=!historyTransitions;renderHistory()};document.querySelectorAll('#historyBox [data-history-order]').forEach(b=>b.onclick=()=>{historyOrder=b.dataset.historyOrder;renderHistory()})}
 function markBarHTML(){const a=[...historyMarks].sort((x,y)=>x-y);return `<div class="markHelp">Нажмите на любое число в тираже — это же число подсветится во всех показанных тиражах. Можно отметить несколько.</div>${a.length?`<div class="markBar"><span class="muted">Подсвечено:</span>${a.map(n=>`<span class="markChip">${fmt(n)}</span>`).join('')}<button id="markClear" class="markClear" type="button">Снять всё</button></div>`:''}`}
 function toggleHistoryMark(n){n=Number(n);if(!Number.isInteger(n)||n<1||n>80)return;if(historyMarks.has(n)){historyMarks.delete(n);selected=selected.filter(x=>x!==n);}else{if(!selected.includes(n) && selected.length>=10){alert('Максимум 10 чисел в комбинации');return}historyMarks.add(n);if(!selected.includes(n))selected=[...selected,n];}renderPick();renderHistory();}
@@ -1688,7 +1817,7 @@ async function autoRefreshLive(force=false){
   if(changed){
    const view=captureLiveView();
    try{
-    DRAWS=d;captureT5Archive(DRAWS);window.comboM1Refresh?.();window.comboM2Refresh?.();window.comboM5Render?.();updateDbLine();updateTableNextDraw();refreshOpenHistory();
+    DRAWS=d;m3FcUpdate(DRAWS);captureT5Archive(DRAWS);window.comboM1Refresh?.();window.comboM2Refresh?.();window.comboM5Render?.();updateDbLine();updateTableNextDraw();refreshOpenHistory();
     const drawer=$('tableDrawer');
     if(drawer&&!drawer.classList.contains('hidden'))renderTableDrawer(true);
     notifyComboXray();
@@ -1793,7 +1922,7 @@ function restoreComboUpgradeView(){
  }catch(e){console.warn('COMBO restore view after upgrade',e)}
 }
 
-async function load(){let d,p,s,pay;try{[d,p,s,pay]=await Promise.all([loadComboHistory(),fetchJSONLive('combo-presets-v1.json'),fetchJSONLive('combo-status-v1.json').catch(()=>null),fetchJSONLive('keno-payouts-v1.json')]);if(!Array.isArray(d)||!d.length)throw new Error('combo-history-v1.json пуст');DRAWS=d.sort((a,b)=>a.draw-b.draw);window.comboM1Refresh?.();window.comboM2Refresh?.();window.comboM5Render?.();PRESETS=p;PAYOUTS=pay;syncMeta=s;captureT5Archive(DRAWS);}catch(e){$('dbline').textContent='Ошибка загрузки базы';console.error('COMBO DB LOAD',e);window.setTimeout(load,AUTO_REFRESH_MS);return}try{updateDbLine();if(syncMeta?.verification==='archive-restored-2026-10-20')$('dbline').textContent+=' · АРХИВ (ожидает обновления)';updateTableNextDraw();renderGroups();renderCombos();renderPick();
+async function load(){let d,p,s,pay;try{[d,p,s,pay]=await Promise.all([loadComboHistory(),fetchJSONLive('combo-presets-v1.json'),fetchJSONLive('combo-status-v1.json').catch(()=>null),fetchJSONLive('keno-payouts-v1.json')]);if(!Array.isArray(d)||!d.length)throw new Error('combo-history-v1.json пуст');DRAWS=d.sort((a,b)=>a.draw-b.draw);m3FcUpdate(DRAWS);window.comboM1Refresh?.();window.comboM2Refresh?.();window.comboM5Render?.();PRESETS=p;PAYOUTS=pay;syncMeta=s;captureT5Archive(DRAWS);}catch(e){$('dbline').textContent='Ошибка загрузки базы';console.error('COMBO DB LOAD',e);window.setTimeout(load,AUTO_REFRESH_MS);return}try{updateDbLine();if(syncMeta?.verification==='archive-restored-2026-10-20')$('dbline').textContent+=' · АРХИВ (ожидает обновления)';updateTableNextDraw();renderGroups();renderCombos();renderPick();
  if((tableLayoutMode===5||tableLayoutMode===6||tableLayoutMode===7)&&!$('tableDrawer').classList.contains('hidden'))renderTableDrawer(true);}catch(e){console.error('COMBO UI RENDER',e)}startAutoRefresh();notifyComboXray();openIntervalHistory();restoreComboUpgradeView();}
 
 document.querySelectorAll('.nav[data-sec]').forEach(b=>b.onclick=()=>{closeSavedDrawer();closeTableDrawer();switchSec(b.dataset.sec)});
@@ -1808,14 +1937,14 @@ if($('closeTableDrawer'))$('closeTableDrawer').onclick=closeTableDrawer;
 if($('tableActiveBtn'))$('tableActiveBtn').onclick=toggleTableHighlight;
 if($('tableOrderBtn'))$('tableOrderBtn').onclick=toggleTableRecentOrder;
 loadSavedAnyCombos();renderSavedCombos();renderPick();syncTableHeadButtons();load();
-if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=combo-48157',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
+if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('sw.js?v=combo-48158',{updateViaCache:'none'});await reg.update();}catch(e){console.warn('SW update',e)}});}
 </script>
-<script src="m1-concentration-v1.js?v=combo-48157"></script>
-<script src="m2-row-matrix-v1.js?v=combo-48157"></script>
-<script src="m5-mirrored-matrix-v1.js?v=combo-48157"></script>
-<script src="combo-table-lock-v1.js?v=combo-48157"></script>
-<script src="combo-search-v1.js?v=combo-48157"></script>
-<script src="combo-max-details-v1.js?v=combo-48157"></script>
+<script src="m1-concentration-v1.js?v=combo-48158"></script>
+<script src="m2-row-matrix-v1.js?v=combo-48158"></script>
+<script src="m5-mirrored-matrix-v1.js?v=combo-48158"></script>
+<script src="combo-table-lock-v1.js?v=combo-48158"></script>
+<script src="combo-search-v1.js?v=combo-48158"></script>
+<script src="combo-max-details-v1.js?v=combo-48158"></script>
 <script id="comboAutoUpdate">
 (()=>{
  const current=document.querySelector('meta[name="app-build"]')?.content||'';
