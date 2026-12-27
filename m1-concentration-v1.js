@@ -136,12 +136,19 @@ function columnPatterns(all){
  add('ЗЕР',[z,11-z]);
  return [...found].map(([col,signals])=>({col,signals})).sort((x,y)=>y.signals.length-x.signals.length||x.col-y.col);
 }
+function m1NextDrawTime(latest){
+ if(!latest||typeof COMBO_DRAW_TIMES==='undefined')return '';
+ const m=String(latest.time||'').match(/([01]?\d|2[0-3]):([0-5]\d)/);
+ if(!m)return '';
+ const slot=COMBO_DRAW_TIMES.indexOf(m[1].padStart(2,'0')+':'+m[2]);
+ return slot<0?'':COMBO_DRAW_TIMES[(slot+1)%COMBO_DRAW_TIMES.length];
+}
 function columnForecast(all){
- const latest=all.at(-1),patterns=columnPatterns(all);
+ const latest=all.at(-1),patterns=columnPatterns(all),nextTime=m1NextDrawTime(latest);
  const tag=method=>{const m=columnMethods.find(x=>x[0]===method);return '<span class="m1-pat-tag m1-pat-'+m[2]+'" title="'+esc(m[1])+'">'+m[0]+'</span>'};
  const legend=columnMethods.map(m=>'<span>'+tag(m[0])+' <span>'+esc(m[1])+'</span></span>').join('');
  const cards=patterns.map(p=>'<div class="m1-pat-card"><div class="m1-pat-col"><small>СТОЛБ</small><b>'+p.col+'</b></div><div class="m1-pat-lines">'+p.signals.map(sig=>'<div>'+tag(sig.method)+' <span>'+sig.seq.slice(0,-1).join(' → ')+' → <b>['+p.col+']</b></span>'+(sig.note?' <small>'+esc(sig.note)+'</small>':'')+'</div>').join('')+'</div></div>').join('');
- return '<section id="m1ColumnForecast" class="m1-pat-panel" aria-label="Возможные столбы"><div class="m1-pat-head"><strong>Возможные столбы</strong><span>'+(latest?'на тираж №'+(Number(latest.draw)+1):'Нет тиражей')+'</span></div><div class="m1-pat-legend">'+legend+'</div>'+(cards||'<p class="m1-info">Недостаточно данных.</p>')+'<p class="m1-info m1-pat-note">Экспериментальные цепочки по последним последовательным тиражам; совпадение условий не доказывает преимущество.</p></section>';
+ return '<section id="m1ColumnForecast" class="m1-pat-panel" aria-label="Возможные столбы"><div class="m1-pat-head"><strong>Возможные столбы</strong><span class="m1-pat-when">'+(latest?'на тираж №'+(Number(latest.draw)+1)+(nextTime?'<span class="m1-pat-time">'+esc(nextTime)+' МСК</span>':'<span class="m1-pat-time">Время уточняется</span>'):'Нет тиражей')+'</span></div><div class="m1-pat-legend">'+legend+'</div>'+(cards||'<p class="m1-info">Недостаточно данных.</p>')+'<p class="m1-info m1-pat-note">Экспериментальные цепочки по последним последовательным тиражам; совпадение условий не доказывает преимущество.</p></section>';
 }
 function render(){
  const panel=el('m1Panel');if(!panel)return;
@@ -293,7 +300,7 @@ const style=document.createElement('style');style.id='m1-styles';style.textConte
 ,
 "#m1Panel .m1-pat-panel{margin-top:9px;padding:8px;border:1px solid #35546a;border-radius:10px;background:#0c2639;scroll-margin-top:12px}",
 "#m1Panel .m1-pat-head{display:flex;align-items:baseline;justify-content:space-between;gap:7px;flex-wrap:wrap;margin-bottom:7px}",
-"#m1Panel .m1-pat-head>span{font-size:11px;color:#b5c9d9}",
+"#m1Panel .m1-pat-head>span{font-size:11px;color:#b5c9d9;text-align:right;line-height:1.25}#m1Panel .m1-pat-time{display:block;font:inherit;color:#b5c9d9;white-space:nowrap}",
 "#m1Panel .m1-pat-legend{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center;font-size:10px;color:#c5d5e0;margin-bottom:7px}",
 "#m1Panel .m1-pat-tag{display:inline-block;border-radius:5px;padding:2px 6px;font-size:10px;font-weight:900;color:#142336;white-space:nowrap;line-height:1.2}",
 "#m1Panel .m1-pat-trg{background:#ff8589}#m1Panel .m1-pat-shash{background:#ab93ed}#m1Panel .m1-pat-el{background:#5ad384}#m1Panel .m1-pat-pov{background:#75c6ed}#m1Panel .m1-pat-shag{background:#ffc067}#m1Panel .m1-pat-zer{background:#f198cf}",
