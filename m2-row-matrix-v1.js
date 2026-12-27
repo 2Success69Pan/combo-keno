@@ -3,7 +3,8 @@
 const ID='m2RowsPanel',KEY='combo-m2-rows-v1';
 const q=id=>document.getElementById(id);
 const settings=(()=>{try{return JSON.parse(sessionStorage.getItem(KEY)||'{}')||{}}catch{return {}}})();
-const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,winnerOnly:false,transitions:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,mirrorOnly:false,unitsOnly:false,act:false,onlySelected:false,checkMode:false,checks:[],rowMode:false,selectedRows:[]},settings);
+const st=Object.assign({count:50,reverse:true,numbers:true,sum:false,fort:false,winnerOnly:false,transitions:false,transitionOnly:false,even:'all',empty:0,reduce:0,temp:false,filter:'all',marks:[],view:'rows',selected:0,selectedWinner:0,perDraw:[],order:[],trg:false,mirror:false,mirrorOnly:false,unitsOnly:false,act:false,onlySelected:false,checkMode:false,checks:[],rowMode:false,selectedRows:[]},settings);
+if(st.transitionOnly)st.transitions=true;
 const selectedRows=new Set(st.rowMode&&Array.isArray(st.selectedRows)?st.selectedRows.filter(n=>Number.isInteger(n)&&n>=1&&n<=8):[]);
 const marks=new Set(Array.isArray(st.marks)?st.marks:[]);
 const checks=new Set(Array.isArray(st.checks)?st.checks.filter(k=>typeof k==='string'&&/^\d+:[1-8]$/.test(k)):[]);
@@ -76,7 +77,7 @@ function markup(){
  btn('sum','СУМ',st.sum)+btn('mirror','🪞 Зеркало',st.mirror)+btn('mirror-only','З1',st.mirror&&st.mirrorOnly,'title="Зеркало 1: оставить только зеркальные числа" aria-label="Зеркало 1 — только зеркальные числа" '+(st.mirror?'':'disabled'))+btn('fort','ФОРТ',st.fort)+
  btn('refresh','⟳ Обновить')+btn('reverse','↑↓ Перевернуть')+digitButtons+btn('temp','🌡 Температура',st.temp)+btn('trg','🔺 TRG',st.trg)+
  btn('even','ЧЁТ',st.even==='even')+btn('odd','НЕЧЁТ',st.even==='odd')+
- btn('winner-only','ЧСТ',st.winnerOnly,'title="Только числа выпавшего столба каждого тиража" aria-label="ЧСТ — числа выпавшего столба"')+btn('transitions','🔸 Переходы',st.transitions,'title="Повторы из предыдущего тиража: позиция откуда → куда"')+'</div>';
+ btn('winner-only','ЧСТ',st.winnerOnly,'title="Только числа выпавшего столба каждого тиража" aria-label="ЧСТ — числа выпавшего столба"')+btn('transitions','🔸 Переходы',st.transitions,'title="Повторы из предыдущего тиража: позиция откуда → куда"')+btn('transition-only','ТП',st.transitionOnly,'title="Только переходы — скрыть остальные числа" aria-label="ТП — только переходы"')+'</div>';
  const filter='<div class="m2-toolbar m2-filters"><span class="m2-caption">Чисел в строке</span>'+[0,1,2,3,4,'all'].map(n=>btn('filter',n==='all'?'ВСЕ':n===4?'4+':n,st.filter===n,'data-value="'+n+'"')).join('')+
  btn('rows','СТР',st.rowMode,'title="Выбор строк по заголовкам стр1–стр8" aria-label="Выбор строк"')+
  btn('check','✔',st.checkMode,'title="Ручные галочки: нажмите на любую клетку, повторно — убрать" aria-label="Режим ручных галочек"')+'</div>';
@@ -114,8 +115,8 @@ function markup(){
     (!st.mirror||!st.mirrorOnly||mirrors.has(n))
    );
    const showAll=st.numbers||visibleRows.has(Number(d.draw))||orderedRows.has(Number(d.draw));
-   const displayList=st.transitions&&!st.numbers?list.filter(n=>prevPositions.has(n)):list;
-   const cellsText=(st.sum?'<span class="m2-sum">'+list.reduce((a,b)=>a+b,0)+'</span>':(showAll||st.transitions?displayList.map(n=>{
+   const displayList=st.transitions&&(st.transitionOnly||!st.numbers)?list.filter(n=>prevPositions.has(n)):list;
+   const cellsText=(st.sum&&!st.transitionOnly?'<span class="m2-sum">'+list.reduce((a,b)=>a+b,0)+'</span>':(showAll||st.transitions?displayList.map(n=>{
     let classes=[];
     const transition=st.transitions&&prevPositions.has(n);
     if(inWinningColumn(n))classes.push('winner-number');
@@ -139,7 +140,7 @@ function markup(){
  const empty=Array.from({length:st.empty},(_,i)=>'<tr><th>'+(lastDraw+i+1)+'</th>'+Array.from({length:8},(_,k)=>{const key=(lastDraw+i+1)+':'+(k+1);return '<td data-m2-row="'+(k+1)+'" class="m2-empty'+checkedClass(key)+'" data-m2-cell="'+key+'"'+checkAttrs(key)+'></td>'}).join('')+'<td>—</td><td>—</td></tr>').join('');
  const footer='<tfoot><tr><th>Частота</th>'+Array.from({length:8},(_,i)=>'<td data-m2-row="'+(i+1)+'">'+Math.max(0,freq[i+1]-st.reduce)+'</td>').join('')+'<td>ст</td><td>'+draws.length+' тир.</td></tr></tfoot>';
  root.classList.toggle('m2-check-mode',!!st.checkMode);
- root.innerHTML=toolbar+filter+sliders+'<div class="m2-info">Каждый тираж: 20 чисел. стр1: 01–10 · стр2: 11–20 · … · стр8: 71–80. Зелёный — числа фактически выпавшего столба; красный — зеркало; голубой — ФОРТ.'+(st.transitions?' 🔸 Повтор: позиция в предыдущем тираже → позиция в текущем. При выключенной А остаются только переходы.':'')+'</div><div class="m2-scroll"><table class="m2-table">'+th+'<tbody>'+(st.reverse?empty+body:body+empty)+'</tbody>'+footer+'</table></div>';
+ root.innerHTML=toolbar+filter+sliders+'<div class="m2-info">Каждый тираж: 20 чисел. стр1: 01–10 · стр2: 11–20 · … · стр8: 71–80. Зелёный — числа фактически выпавшего столба; красный — зеркало; голубой — ФОРТ.'+(st.transitions?' 🔸 Повтор: позиция в предыдущем тираже → позиция в текущем. ТП — только переходы.':'')+'</div><div class="m2-scroll"><table class="m2-table">'+th+'<tbody>'+(st.reverse?empty+body:body+empty)+'</tbody>'+footer+'</table></div>';
  applyColumnSelection(root);
  if(selectedRows.size)applyRowSelection(root);
  if(st.temp){
@@ -259,7 +260,8 @@ document.addEventListener('click',e=>{
  if(act==='even')st.even=st.even==='even'?'all':'even';
  if(act==='odd')st.even=st.even==='odd'?'all':'odd';
  if(act==='winner-only')st.winnerOnly=!st.winnerOnly;
- if(act==='transitions')st.transitions=!st.transitions;
+ if(act==='transitions'){st.transitions=!st.transitions;if(!st.transitions)st.transitionOnly=false;}
+ if(act==='transition-only'){st.transitionOnly=!st.transitionOnly;if(st.transitionOnly)st.transitions=true;}
  if(act==='filter'){
   const selected=val==='all'?'all':Number(val);
   st.filter=st.filter===selected&&selected!=='all'?'all':selected;
