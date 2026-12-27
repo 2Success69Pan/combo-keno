@@ -106,17 +106,54 @@ function row(d,previous,waterfall){
  const cls=value==='КЧ'?'m1-sv-kch':value==='Ч'?'m1-sv-ch':value==='К'?'m1-sv-k':'m1-sv-none';
  return tr+cells+'<td class="m1-check" title="'+hint+'"><span class="m1-sv-badge '+cls+'">'+value+'</span></td><td class="m1-date">'+esc(String(d.date||'').slice(0,5))+' '+esc(String(d.time||'').slice(0,5))+'</td></tr>';
 }
+// Restored visual pattern hypotheses from the old M1 screenshot, not calibrated forecasts.
+const columnMethods=[
+ ['ТРГ','A→B→A','trg'],['ШАШ','A→B→A→B','shash'],
+ ['ЕЛЬ','разворот','el'],['ПОВ','повтор','pov'],['ШАГ','равный шаг','shag'],['ЗЕР','зеркало 1↔10','zer']
+];
+function columnPatterns(all){
+ if(!all.length)return [];
+ const tail=[];
+ for(let i=all.length-1;i>=0&&tail.length<3;i--){
+  const d=all[i],n=Number(d.draw),w=typeof drawColumn==='function'?drawColumn(d):Number(d.column);
+  if(!Number.isInteger(w)||w<1||w>10||(tail.length&&Number(tail[0].draw)!==n+1))break;
+  tail.unshift({draw:n,w});
+ }
+ const [a,b,z]=[tail.at(-3)?.w,tail.at(-2)?.w,tail.at(-1)?.w];
+ const found=new Map();
+ function add(method,seq,note=''){
+  const col=seq.at(-1);
+  if(!Number.isInteger(col)||col<1||col>10)return;
+  if(!found.has(col))found.set(col,[]);
+  found.get(col).push({method,seq,note});
+ }
+ if(z===undefined)return [];
+ if(b!==undefined&&b!==z)add('ТРГ',[b,z,b]);
+ if(a!==undefined&&a===z&&b!==z)add('ШАШ',[a,b,z,b]);
+ if(a!==undefined&&(b-a)*(z-b)>0)add('ЕЛЬ',[a,b,z,b],'разворот');
+ if(b!==undefined&&b===z)add('ПОВ',[b,z,z]);
+ if(a!==undefined&&b-a===z-b&&z!==b)add('ШАГ',[a,b,z,z+(z-b)],'равный шаг');
+ add('ЗЕР',[z,11-z]);
+ return [...found].map(([col,signals])=>({col,signals})).sort((x,y)=>y.signals.length-x.signals.length||x.col-y.col);
+}
+function columnForecast(all){
+ const latest=all.at(-1),patterns=columnPatterns(all);
+ const tag=method=>{const m=columnMethods.find(x=>x[0]===method);return '<span class="m1-pat-tag m1-pat-'+m[2]+'" title="'+esc(m[1])+'">'+m[0]+'</span>'};
+ const legend=columnMethods.map(m=>'<span>'+tag(m[0])+' <span>'+esc(m[1])+'</span></span>').join('');
+ const cards=patterns.map(p=>'<div class="m1-pat-card"><div class="m1-pat-col"><small>СТОЛБ</small><b>'+p.col+'</b></div><div class="m1-pat-lines">'+p.signals.map(sig=>'<div>'+tag(sig.method)+' <span>'+sig.seq.slice(0,-1).join(' → ')+' → <b>['+p.col+']</b></span>'+(sig.note?' <small>'+esc(sig.note)+'</small>':'')+'</div>').join('')+'</div></div>').join('');
+ return '<section id="m1ColumnForecast" class="m1-pat-panel" aria-label="Возможные столбы"><div class="m1-pat-head"><strong>Возможные столбы</strong><span>'+(latest?'на тираж №'+(Number(latest.draw)+1):'Нет тиражей')+'</span></div><div class="m1-pat-legend">'+legend+'</div>'+(cards||'<p class="m1-info">Недостаточно данных.</p>')+'<p class="m1-info m1-pat-note">Экспериментальные цепочки по последним последовательным тиражам; совпадение условий не доказывает преимущество.</p></section>';
+}
 function render(){
  const panel=el('m1Panel');if(!panel)return;
  const oldScroll=panel.querySelector('.m1-scroll'),left=oldScroll?.scrollLeft||0,top=oldScroll?.scrollTop||0;
  panel.hidden=typeof matrixSlotMode==='undefined'||matrixSlotMode!==1;if(panel.hidden)return;
  settle();
  const all=draws(),latest=all[all.length-1];
- let selected=state.reverse?all.slice().reverse():all.slice();
- selected=selected.slice(0,Math.min(selected.length,Math.max(1,Number(state.depth)||50)));
+ let selected=all.slice(-Math.min(all.length,Math.max(1,Number(state.depth)||50)));
+ if(state.reverse)selected.reverse();
  if(state.focus&&state.filter!=='all')selected=selected.filter(d=>b(count(d)[state.focus])===Number(state.filter));
  const button=(action,label,on=false,extra='')=>'<button type="button" data-m1="'+action+'" class="'+(on?'on':'')+'" aria-pressed="'+!!on+'" '+extra+'>'+label+'</button>';
- const toolbar='<div class="m1-toolbar"><strong>М1 · Концентрации 1–9</strong>'+button('close','✕')+button('numbers','А',state.numbers)+button('sum','СУМ',state.sum)+button('fort','ФОРТ',state.fort)+button('reverse','↑↓')+button('refresh','⟳')+
+ const toolbar='<div class="m1-toolbar"><strong>М1 · Концентрации 1–9</strong>'+button('close','✕')+button('numbers','А',state.numbers)+button('sum','СУМ',state.sum)+button('fort','ФОРТ',state.fort)+button('reverse','↑↓ Перевернуть',!state.reverse,'title="Поменять направление тех же последних тиражей"')+button('refresh','⟳')+button('forecast','🎯','', 'title="Возможные столбы на следующий тираж" aria-label="Возможные столбы"')+
  '<select id="m1Depth">'+[20,50,100,500,999999].map(n=>'<option value="'+n+'"'+(Number(state.depth)===n?' selected':'')+'>'+(n===999999?'Все':n+' тир')+'</option>').join('')+'</select>'+
  button('parity','ЧЁТ',state.parity==='even','data-value="even"')+button('parity','НЕЧЁТ',state.parity==='odd','data-value="odd"')+'<span class="m1-manual-tools">'+button('check','✔',state.checkMode,'aria-label="Ручные галочки" title="Отметить клетку; повторное нажатие снимает галочку"')+button('act','АКТ',actEnabled(),state.unitsOnly?'title="Подсветить все повторения выбранной цифры"':'disabled title="Сначала включите 01"')+button('units','01',state.unitsOnly,'title="Показывать только последнюю цифру / вернуть полные числа"')+'</span></div>';
  const filter='<div class="m1-filter">'+[0,1,2,3,4,'all'].map(x=>button('filter',x==='all'?'ВСЕ':lbl(x),String(state.filter)===String(x),'data-value="'+x+'"')).join('')+'</div>';
@@ -140,7 +177,7 @@ function render(){
  const pendingText=pending?'Следующий замороженный: №'+pending.target+' из №'+pending.source+' · '+pending.ks.map(n=>'к'+n).join(' '):'Нет замороженного прогноза. Выбери группу 0/1/2/3/4+.';
  const arch='<div class="m1-archive">'+button('archive','Архив анализа '+(state.archive?'▴':'▾')+' ('+records.length+')')+(state.archive?'<p class="m1-info">'+esc(pendingText)+'</p><pre>'+esc(stats())+'</pre><div class="m1-toolbar">'+button('json','Экспорт JSON')+button('csv','Экспорт CSV')+'<label>Импорт JSON / CSV<input type="file" id="m1Import" accept=".json,.csv"></label></div><div class="m1-archive-scroll"><table><thead><tr><th>Тираж</th><th>Предлагал</th><th>Вышло</th><th>Итог</th></tr></thead><tbody>'+entries+'</tbody></table></div><p class="m1-info">Исторические тиражи не записываются как прогнозы. Сохраняется только заранее замороженный выбор, локально в браузере. Старые оценки Ч/К/КЧ не подтверждены и не используются. Факты сохранены.</p>':'')+'</div>';
  panel.classList.toggle('m1-check-mode',!!state.checkMode);
- panel.innerHTML=toolbar+filter+frequency+'<div class="m1-scroll"><table><colgroup><col class="m1-col-draw">'+('<col class="m1-col-k">'.repeat(9))+'<col class="m1-col-check"><col class="m1-col-date"></colgroup>'+header+'<tbody>'+rows+'</tbody>'+footer+'</table></div>';
+ panel.innerHTML=toolbar+filter+frequency+'<div class="m1-scroll"><table><colgroup><col class="m1-col-draw">'+('<col class="m1-col-k">'.repeat(9))+'<col class="m1-col-check"><col class="m1-col-date"></colgroup>'+header+'<tbody>'+rows+'</tbody>'+footer+'</table></div>'+columnForecast(all);
  const nextScroll=panel.querySelector('.m1-scroll');if(nextScroll){nextScroll.scrollLeft=0;nextScroll.scrollTop=top}
 }
 function download(name,mime,value){const url=URL.createObjectURL(new Blob([value],{type:mime})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -190,6 +227,7 @@ document.addEventListener('click',e=>{
  if(action==='numbers')state.numbers=!state.numbers;
  if(action==='fort')state.fort=!state.fort;
  if(action==='reverse')state.reverse=!state.reverse;
+ if(action==='forecast'){el('m1ColumnForecast')?.scrollIntoView({block:'start',behavior:'smooth'});return}
  if(action==='parity')state.parity=state.parity===value?'all':value;
  if(action==='archive')state.archive=!state.archive;
  if(action==='json'||action==='csv'){exportData(action);return}
@@ -252,6 +290,18 @@ const style=document.createElement('style');style.id='m1-styles';style.textConte
  "/* Compact M1 only: keep all nine concentrations and metadata visible on mobile. */\n#m1Panel .m1-bubble{white-space:nowrap;overflow-wrap:normal;word-break:normal;flex-shrink:0;line-height:1}\n@media(max-width:600px){\n#m1Panel{padding:3px;min-width:0;max-width:100%;margin:5px 0}\n#m1Panel .m1-toolbar{gap:3px;margin:4px 0}\n#m1Panel .m1-toolbar strong{font-size:13px}\n#m1Panel button,#m1Panel select{min-height:30px;padding:4px 6px;font-size:12px;border-radius:6px}\n#m1Panel .m1-manual-tools{gap:3px}\n#m1Panel .m1-manual-tools button{min-width:28px;padding:3px;font-size:11px}\n#m1Panel .m1-manual-tools button[data-m1=check]{font-size:17px}\n#m1Panel .m1-filter button{min-height:28px;padding:3px 1px}\n#m1Panel .m1-toolbar label{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;max-width:100%}\n#m1Panel input[type=range]{width:clamp(70px,26vw,115px);min-height:20px;padding:0}\n#m1Panel .m1-info{font-size:10px;line-height:1.2}\n#m1Panel .m1-scroll{width:100%;min-width:0;overflow-x:hidden!important;overscroll-behavior-x:none;touch-action:pan-x pan-y pinch-zoom}\n#m1Panel .m1-scroll table{width:100%;min-width:0;table-layout:fixed;font-size:8px}\n#m1Panel .m1-scroll th:first-child{width:auto;font-size:8px;letter-spacing:-.25px}\n#m1Panel .m1-scroll thead th:nth-last-child(2){width:auto}\n#m1Panel .m1-scroll thead th:last-child{width:auto;font-size:7px;white-space:normal}\n#m1Panel .m1-scroll td,#m1Panel .m1-scroll th{padding:1px 0}\n#m1Panel .m1-scroll tbody tr,#m1Panel .m1-scroll tbody td{height:27px;max-height:none}\n#m1Panel .m1-scroll tbody td.m1-date{width:auto;font-size:8px!important;white-space:normal;line-height:1.1}\n#m1Panel .m1-scroll tbody td.m1-check{width:auto;padding:0!important}\n#m1Panel .m1-sv-badge{font-size:8px;padding:1px;flex-wrap:nowrap;white-space:nowrap}\n#m1Panel .m1-nums{font-size:clamp(7px,2.1vw,9px);line-height:1.06;gap:0;letter-spacing:-.25px}\n#m1Panel .m1-nums>span{padding:0;text-align:center}\n#m1Panel .m1-nums.m1-units{font-size:9px;line-height:1.05}\n#m1Panel .m1-bubble{width:15px;height:15px;font-size:9px;border-width:1px;margin:0 auto 1px}\n#m1Panel .m1-scroll td[data-m1-cell].m1-checked::after{font-size:8px;margin:0 auto;padding:0 1px}\n}"
 ,
  "#m1Panel .m1-col-draw{width:14%}\n#m1Panel .m1-col-k{width:7.3333333333%}\n#m1Panel .m1-col-check{width:6%}\n#m1Panel .m1-col-date{width:14%}\n#m1Panel .m1-scroll th,#m1Panel .m1-scroll td{box-sizing:border-box;min-width:0}\n#m1Panel .m1-scroll{overflow-x:hidden!important}\n#m1Panel .m1-bubble{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}"
+,
+"#m1Panel .m1-pat-panel{margin-top:9px;padding:8px;border:1px solid #35546a;border-radius:10px;background:#0c2639;scroll-margin-top:12px}",
+"#m1Panel .m1-pat-head{display:flex;align-items:baseline;justify-content:space-between;gap:7px;flex-wrap:wrap;margin-bottom:7px}",
+"#m1Panel .m1-pat-head>span{font-size:11px;color:#b5c9d9}",
+"#m1Panel .m1-pat-legend{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center;font-size:10px;color:#c5d5e0;margin-bottom:7px}",
+"#m1Panel .m1-pat-tag{display:inline-block;border-radius:5px;padding:2px 6px;font-size:10px;font-weight:900;color:#142336;white-space:nowrap;line-height:1.2}",
+"#m1Panel .m1-pat-trg{background:#ff8589}#m1Panel .m1-pat-shash{background:#ab93ed}#m1Panel .m1-pat-el{background:#5ad384}#m1Panel .m1-pat-pov{background:#75c6ed}#m1Panel .m1-pat-shag{background:#ffc067}#m1Panel .m1-pat-zer{background:#f198cf}",
+"#m1Panel .m1-pat-card{display:flex;gap:9px;align-items:center;border:1px solid #335269;border-radius:8px;padding:7px;margin:5px 0;background:#102d43}",
+"#m1Panel .m1-pat-col{flex:none;min-width:45px;padding:4px 5px;text-align:center;border-radius:7px;background:#ffd04e;color:#253042;display:flex;flex-direction:column;line-height:1.05}",
+"#m1Panel .m1-pat-col small{font-size:8px;font-weight:700}#m1Panel .m1-pat-col b{font-size:23px}",
+"#m1Panel .m1-pat-lines{min-width:0;display:grid;gap:5px;font-size:12px}#m1Panel .m1-pat-lines small{color:#a7becf;font-size:10px}",
+"#m1Panel .m1-pat-note{margin:6px 0 0}"
 ].join('\n');document.head.appendChild(style);
 window.comboM1Render=render;window.comboM1Refresh=settle;
 })();
