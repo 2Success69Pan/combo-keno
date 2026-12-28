@@ -1398,7 +1398,7 @@ function m3CloudRefresh(force=false){
   const rows=[];let total=null;
   for(let offset=0;offset<wanted;){
    const limit=Math.min(1000,wanted-offset);
-   const url=M3_CLOUD_URL+'?select=target,source,candidates,samples,depth,deadline,created_at,reconstructed,actual,fact_date,fact_time&order=target.desc&limit='+limit+'&offset='+offset;
+   const url=M3_CLOUD_URL+'?select=target,source,candidates,samples,depth,deadline,created_at,reconstructed,actual,fact_date,fact_time,model_version&order=target.desc&limit='+limit+'&offset='+offset;
    const res=await fetch(url,{headers:{apikey:T5_ARCHIVE_PUBLISHABLE,Prefer:'count=exact'},cache:'no-store',signal:AbortSignal.timeout(20000)});
    if(!res.ok)throw Error('Supabase HTTP '+res.status);
    const page=await res.json();if(!Array.isArray(page))throw Error('Invalid response');
@@ -1419,7 +1419,7 @@ function m3CloudTime(r){
 function m3FcRecordHTML(x,legacy=false){
  const known=Number.isInteger(x.actual),hit=x.candidates.some(c=>c.col===x.actual);
  const date=String(x.factDate||'').replace(/[^0-9.]/g,''),time=String(x.factTime||'').replace(/[^0-9:]/g,'');
- const label=legacy?'Локальная запись':x.reconstructed?'Восстановлен':'Зафиксирован до тиража';
+ const label=legacy?'Локальная запись':(x.reconstructed?'Восстановлен':'Зафиксирован до тиража')+' · '+(x.model_version==='m3-day-gap-v2-experimental'?'М3 v2 (тест)':'М3 v1');
  return '<div class="m3-fc-record"><strong>№'+x.target+'</strong> <small>'+(m3CloudTime(x)||date+' '+time)+'</small><div><small>'+label+'</small></div><div>Прогноз: '+x.candidates.map(c=>'ст'+c.col+' (гр'+m3FcGroup(c.group)+')').join(' · ')+'</div><div class="'+(known?(hit?'m3-fc-hit':'m3-fc-miss'):'')+'">'+(known?'Факт: ст'+x.actual+(hit?' ✓':' ✗'):'Ожидается факт')+'</div></div>';
 }
 function m3FcRender(){
@@ -1431,11 +1431,12 @@ function m3FcRender(){
  if(!m3FcEnabled)return;
  const r=m3CloudRows.find(x=>!x.reconstructed&&x.actual===null&&Date.parse(x.deadline)>Date.now()&&x.target>=Number(DRAWS.at(-1)?.draw||0)+1);
  if(r){
-  box.innerHTML='<div class="m3-fc-head"><b>Возможные столбы</b><small>№'+r.target+' · '+m3CloudTime(r)+'</small></div><div class="m3-fc-candidates">'+r.candidates.map(c=>'<div class="m3-fc-item"><b>ст'+c.col+'</b><small>гр'+m3FcGroup(c.group)+' · '+(c.score*100).toFixed(1)+' балла</small></div>').join('')+'</div><div class="m3-fc-note">☁ Supabase · '+r.depth+' тиражей · '+r.samples+' аналогов. Баллы — не вероятность.</div>';
+  box.innerHTML='<div class="m3-fc-head"><b>Возможные столбы</b><small>№'+r.target+' · '+m3CloudTime(r)+'</small></div><div class="m3-fc-candidates">'+r.candidates.map(c=>'<div class="m3-fc-item"><b>ст'+c.col+'</b><small>гр'+m3FcGroup(c.group)+' · '+(c.score*100).toFixed(1)+' балла</small></div>').join('')+'</div><div class="m3-fc-note">☁ Supabase · '+(r.model_version==='m3-day-gap-v2-experimental'?'М3 v2 (тест) · '+r.samples+' переходов · движение групп с начала дня и зависания':r.depth+' тиражей · '+r.samples+' аналогов')+'. Баллы — не вероятность.</div>';
  }else box.textContent=m3CloudError||(!m3CloudLoaded?'☁ Загрузка прогноза Supabase…':'☁ Ожидается новый серверный прогноз.');
- const done=m3CloudRows.filter(x=>!x.reconstructed&&Number.isInteger(x.actual)),hits=done.filter(x=>x.candidates.some(c=>c.col===x.actual)).length;
- const baseline=done.length?done.reduce((sum,x)=>sum+x.candidates.length,0)/done.length*10:0;
- $('m3ForecastArchiveStats').textContent=done.length?'☁ Попадания '+hits+'/'+done.length+' · случайная база '+baseline.toFixed(0)+'%':'☁ Supabase · нет завершённых своевременных прогнозов';
+ const done=m3CloudRows.filter(x=>!x.reconstructed&&Number.isInteger(x.actual));
+ const modelStats=(v2)=>{const a=done.filter(x=>(x.model_version==='m3-day-gap-v2-experimental')===v2);return a.length?(v2?'v2 ':'v1 ')+a.filter(x=>x.candidates.some(c=>c.col===x.actual)).length+'/'+a.length:null};
+ const summaries=[modelStats(true),modelStats(false)].filter(Boolean);
+ $('m3ForecastArchiveStats').textContent=summaries.length?'☁ Попадания '+summaries.join(' · ')+' · база для 3 столбов 30%':'☁ Supabase · нет завершённых своевременных прогнозов';
  if(m3FcOpen){
   const restored=m3CloudRows.filter(x=>x.reconstructed).length;
   arch.innerHTML='<div class="m3-fc-head"><b>Архив прогнозов</b><small>☁ '+m3CloudTotal+' записей</small></div><div class="m3-fc-note">'+(m3CloudError||'Обновляется на сервере независимо от телефона. Статистика по загруженным своевременным прогнозам; восстановленные ('+restored+') исключены.')+'</div>'+m3CloudRows.map(x=>m3FcRecordHTML(x)).join('')+(m3CloudTotal>m3CloudRows.length?'<button type="button" id="m3FcMore">Ещё 100</button>':'')+(m3FcRecords.length?'<div class="m3-fc-head"><b>Старый локальный архив</b><small>Не входит в облачную статистику</small></div>'+m3FcRecords.slice().reverse().slice(0,100).map(x=>m3FcRecordHTML(x,true)).join(''):'');
