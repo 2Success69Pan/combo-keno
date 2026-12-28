@@ -20,9 +20,9 @@ ${btn('mirror','🪞 Зеркало')}${btn('mirrorOnly','З1','title="Толь�
 ${btn('transitions','🔸 Переходы')}${btn('tp','ТП','title="Только переходы"')}${btn('sum','СУМ')}${btn('temp','🌡 Температура')}${btn('trg','🔺 TRG','title="Отметить треугольник A→B→A в фактических столбах"')}
 ${btn('act','АКТ','title="Выбор отдельных чисел во всех тиражах"')}${btn('onlySelected','R 01','title="Только отмеченные числа"')}${btn('units','01','title="Только последняя цифра"')}${btn('tens','02','title="Только десятки"')}${btn('flip','🔁','title="Перевернуть цифры в числах"')}${btn('rows','МЕСТА','title="Выбрать позиции 1–20"')}${btn('check','✔','title="Отметить ячейку"')}${btn('outline','Обводка')}${btn('clear','Очистить отметки')}
 <span class="m6-digits">${[1,3,5,7,9,2,4,6,8,0].map(n=>btn('digit',n,`data-value="${n}"`)).join('')}</span>
-</div><div class="m6-tools m6-filter"><b>Совпадений в полоске</b>${[0,1,2,3,4,'all'].map(n=>btn('filter',n==='all'?'ВСЕ':n===4?'4+':n,`data-value="${n}"`)).join('')}</div>
+</div><div class="m6-tools m6-filter"><b>Совпадений в ряду</b>${[0,1,2,3,4,'all'].map(n=>btn('filter',n==='all'?'ВСЕ':n===4?'4+':n,`data-value="${n}"`)).join('')}</div>
 <div class="m6-tools m6-ranges"><label>Пустые строки <input type="range" min="0" max="10" data-m6-control="empty"><output></output></label><label>Сократить частоту <input type="range" min="0" max="20" data-m6-control="reduce"><output></output></label></div>
-<div class="m6-reference"></div><div class="m6-axis"></div><div class="m6-draws"></div><div class="m6-frequency"></div><p class="m6-note">Зелёный — совпадение с выбранным тиражом или числом; зелёная нижняя черта — фактически выпавший столб; красная рамка — зеркало, голубая — ФОРТ. Переходы: исходное место → новое место. Скрытые числа не сдвигают ячейки.</p>`;
+<div class="m6-reference"></div><div class="m6-axis"></div><div class="m6-draws"></div><div class="m6-frequency"></div><p class="m6-note">Зелёный — числа фактически выпавшего столба; жёлтый — остальные; голубой — ручной выбор (на зелёном числе — голубая рамка). Точка — совпадение с выбранным тиражом. Красная рамка — зеркало, голубая внешняя обводка — ФОРТ. Счётчик и фильтр учитывают все отмеченные числа без повторов. Переходы: исходное место → новое место. Скрытые числа не сдвигают ячейки.</p>`;
 const $=s=>panel.querySelector(s);
 const selectedRef=()=>{if(st.referenceOff)return null;return archive.find(d=>Number(d.draw)===Number(st.reference))||archive.at(-1)||null};
 let archive=[];
@@ -39,7 +39,7 @@ archive=typeof DRAWS==='undefined'?[]:DRAWS.filter(valid);let latest=archive.at(
 let freqs=Array(20).fill(0);
 const axis=Array.from({length:20},(_,i)=>st.rows?btn('position',i+1,`data-value="${i+1}"`):`<span>${i+1}</span>`);
 $('.m6-axis').innerHTML=st.rows?`<div class="m6-grid">${axis.join('')}</div>`:'';
-$('.m6-reference').innerHTML=`<span>Выбран: ${ref?'№'+esc(ref.draw):'нет'} · чисел: ${new Set([...refSet,...picked]).size}</span>${btn('latest','Последний')}${btn('unselect','Снять выбор')}`;
+$('.m6-reference').innerHTML=`<span>Тираж: ${ref?'№'+esc(ref.draw):'не выбран'} · ${refSet.size} чисел<br>Вручную: ${picked.size} · дополнительных вне тиража: ${[...picked].filter(n=>!refSet.has(n)).length}<br>Всего: ${new Set([...refSet,...picked]).size}</span>${btn('latest','Последний')}${btn('unselect','Снять выбор')}`;
 let html=rows.map(d=>{
 const id=Number(d.draw),balls=d.balls.map(Number),prev=byId.get(id-1),prev2=byId.get(id-2),prior=new Map((prev?.balls||[]).map((n,i)=>[Number(n),i+1])),m=st.mirror?mirror(d):new Set(),f=st.fort?forts(d):new Set(),w=winner(d),even=balls.filter(n=>n%2===0).length,odd=20-even,par=even===odd?'Поровну':even>odd?'Чёт':'Нечёт',asc=(st.order==='asc')!==orderOverride.has(id),nums=asc?[...balls].sort((a,b)=>a-b):balls,hit=balls.filter(matches).length,triangle=st.trg&&prev&&prev2&&winner(prev2)===w&&winner(prev)!==w;
 const lines=[nums.slice(0,10),nums.slice(10)].map((ns,half)=>{
@@ -51,13 +51,13 @@ if(sel)freqs[p-1]++;
 const visible=good&&(st.parity==='all'||(n%2===0)===(st.parity==='even'))&&(!st.winnerOnly||win)&&(!st.mirrorOnly||m.has(n))&&(!st.tp||!!from)&&(!st.onlySelected||sel)&&(!(st.units||st.tens)||!hidden.has(st.tens?Math.floor(n/10):n%10))&&(!st.rows||!positions.size||positions.has(p));
 if(visible)total+=n;
 const show=visible&&(st.numbers||st.transitions&&!!from);
-let cls=['m6-cell',show?'':'m6-muted',show&&sel?'m6-match':'',show&&win?'m6-winner':'',show&&m.has(n)?'m6-mirror':'',show&&f.has(n)?'m6-fort':'',marks.has(key)?'m6-mark':'',checks.has(key)?'m6-check':'',outlines.has(key)?'m6-outline':''].filter(Boolean).join(' ');
+let cls=['m6-cell',show?'':'m6-muted',show&&sel?'m6-match':'',show&&refSet.has(n)?'m6-ref':'',show&&win?'m6-winner':'',show&&picked.has(n)?'m6-picked':'',show&&m.has(n)?'m6-mirror':'',show&&f.has(n)?'m6-fort':'',marks.has(key)?'m6-mark':'',checks.has(key)?'m6-check':'',outlines.has(key)?'m6-outline':''].filter(Boolean).join(' ');
 let label=show?(st.units?n%10:st.tens?Math.floor(n/10):st.flip?fmt(n).split('').reverse().join(''):fmt(n)):'';
 return `<button type="button" class="${cls}" data-m6-number="${n}" data-m6-key="${key}" aria-label="Число ${n}, место выпадения ${real}" title="Место выпадения ${real}${from?', переход '+from+'→'+real:''}">${label}${show&&st.transitions&&from?`<small>${from}→${real}</small>`:''}${checks.has(key)?'<i>✓</i>':''}</button>`;
 }).join('');
-return `<div class="m6-grid">${items}</div>${st.sum?`<div class="m6-sum">Сумма ${half+1}-й полоски: ${total}</div>`:''}`;
+return `<div class="m6-grid">${items}</div>${st.sum?`<div class="m6-sum">Сумма ${half+1}-го ряда: ${total}</div>`:''}`;
 }).join('');
-return `<article class="m6-draw${ref&&Number(ref.draw)===id?' m6-chosen':''}"><div class="m6-meta"><button data-m6-action="reference" data-draw="${id}" type="button" class="m6-id" aria-pressed="${!!ref&&Number(ref.draw)===id}">№${id} <span>· ${hit}/20</span></button><span class="m6-col">ст${w||'—'}${triangle?' 🔺':''}</span><span>${esc(d.date)} ${esc(d.time)}</span><button type="button" data-m6-action="rowOrder" data-draw="${id}" title="Порядок этого тиража">${asc?'⬆':'🎲'}</button><span class="m6-parity"><span>Ч ${even} / Н ${odd}</span><strong>${par}</strong></span></div>${lines}</article>`;
+return `<article class="m6-draw${ref&&Number(ref.draw)===id?' m6-chosen':''}"><div class="m6-meta"><button data-m6-action="reference" data-draw="${id}" type="button" class="m6-id" aria-pressed="${!!ref&&Number(ref.draw)===id}">№${id} <span>· ${hit}/20</span></button><span class="m6-col">ст${w||'—'}${triangle?' 🔺':''}</span><span>${esc(d.date)} ${esc(d.time)}</span><button type="button" data-m6-action="rowOrder" data-draw="${id}" title="Порядок этого тиража">${asc?'⬆':'🎲'}</button><span class="m6-parity"><span>Ч ${even} / Н ${odd}</span><strong>${par}</strong></span><span class="m6-compare">${ref?`С №${esc(ref.draw)}: ${balls.filter(n=>refSet.has(n)).length}/20`:"Тираж не выбран"}${picked.size?` · Доп.: ${balls.filter(n=>picked.has(n)&&!refSet.has(n)).length}`:""}</span></div>${lines}</article>`;
 });
 if(!st.reverse)html.reverse();
 const empties=Array.from({length:st.empty},(_,i)=>`<article class="m6-draw m6-empty"><div class="m6-meta">№${latest?Number(latest.draw)+i+1:'—'} · ожидается</div><div class="m6-grid">${'<span class="m6-cell m6-muted"></span>'.repeat(20)}</div></article>`);
