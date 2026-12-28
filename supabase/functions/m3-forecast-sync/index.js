@@ -83,6 +83,82 @@ function m3FcCalculate(all){
  return {source:Number(rows[end].draw),target:Number(rows[end].draw)+1,samples:samples.length,depth:rows.length,candidates:candidates.slice(0,3)};
 }
 
+// M3 research: daily group context + column/number waiting times.
+// The top-three scores are ranking weights, not calibrated probabilities.
+// Only completed draws may be supplied. No database or network side effects.
+const MODEL_VERSION = 'm3-day-gap-v2-experimental';
+const col = n => (n-1)%10;
+const bucket = n => Math.min(4,n);
+const gap = n => n===0?0:n<=2?1:n<=5?2:n<=10?3:n<=20?4:n<=35?5:6;
+const valid = d => Number.isSafeInteger(Number(d?.draw)) && typeof d.date==='string' &&
+ Array.isArray(d.balls) && d.balls.length===20 && new Set(d.balls.map(Number)).size===20 &&
+ d.balls.every(n=>Number.isInteger(Number(n))&&n>=1&&n<=80);
+function winner(d,counts){
+ const official=Number(d.column);
+ if(Number.isInteger(official)&&official>=1&&official<=10)return official;
+ const last=Array(10).fill(-1);
+ d.balls.forEach((n,j)=>last[col(n)]=j);
+ return counts.map((_,c)=>c).sort((a,b)=>counts[b]-counts[a]||last[a]-last[b])[0]+1;
+}
+function calculateDayGap(all){
+ // The extra 132 draws warm up the ages and the start of each Moscow calendar day.
+ const rows=all.slice(-198);
+ if(rows.length<198 || rows.some((d,i)=>!valid(d)||(i>0&&Number(d.draw)!==Number(rows[i-1].draw)+1)))return null;
+ const ages=Array(10).fill(0), numberAges=Array(81).fill(0),dayWins=Array(10).fill(0);
+ const featureRows=[],counts=[],winners=[],winnerGroups=[];
+ let dayStart=0,dayHistogram=Array(5).fill(0);
+ for(let i=0;i<rows.length;i++){
+  const d=rows[i];
+  if(i===0||rows[i-1].date!==d.date){dayStart=i;dayWins.fill(0);dayHistogram.fill(0)}
+  const cnt=Array(10).fill(0);
+  d.balls.forEach(n=>cnt[col(n)]++);
+  counts.push(cnt);
+  const win=winner(d,cnt);winners.push(win);
+  for(let c=0;c<10;c++)ages[c]=win===c+1?0:ages[c]+1;
+  for(let n=1;n<=80;n++)numberAges[n]++;
+  d.balls.forEach(n=>numberAges[n]=0);
+  dayWins[win-1]++;
+  const prev=counts[Math.max(0,i-1)],wg=i?bucket(prev[win-1]):0;
+  winnerGroups.push(wg);dayHistogram[wg]++;
+  let run=1;while(i-run>=dayStart&&winnerGroups[i-run]===wg)run++;
+  const topAge=ages.slice().sort((a,b)=>b-a)[2], dayBin=Math.min(3,Math.floor((i-dayStart)/17));
+  featureRows.push(cnt.map((cc,c)=>{
+   const g=bucket(cc),p=bucket(prev[c]),a=gap(ages[c]);
+   let st8=0,st12=0;
+   for(let n=c+1;n<=80;n+=10){if(numberAges[n]>=8)st8++;if(numberAges[n]>=12)st12++}
+   return [
+    'g'+g,'a'+a,'ga'+g+','+a,'gp'+g+','+p,
+    'seq'+g+','+wg+','+Math.min(4,run),
+    'g2seq'+g+','+wg+','+winnerGroups[Math.max(0,i-1)],
+    'over'+g+','+Number(ages[c]>=topAge),
+    'num'+g+','+st8+','+st12,
+    'win'+g+','+Math.min(dayWins[c],4),
+    'day'+g+','+dayBin+','+Number(dayHistogram[g]>=(i-dayStart+1)/3),
+    'agegroup'+a+','+wg+','+Math.min(3,run)
+   ];
+  }));
+ }
+ const end=rows.length-1,table=new Map(),examples=Array(10).fill(0);
+ // 66 labeled transitions, all outcomes strictly before the next forecast.
+ for(let i=end-66;i<end;i++){
+  examples[winners[i+1]-1]++;
+  for(let c=0;c<10;c++)for(const key of featureRows[i][c]){
+   const v=table.get(key)||[0,0];v[0]++;v[1]+=Number(winners[i+1]===c+1);table.set(key,v);
+  }
+ }
+ const candidates=featureRows[end].map((keys,c)=>{
+  const raw=keys.reduce((s,key)=>{
+   const [n,m]=table.get(key)||[0,0];
+   return s+Math.log((m+5)/(n+50)/.1);
+  },0)/keys.length;
+  return {col:c+1,group:bucket(counts[end][c]),score:.1*Math.exp(raw),examples:examples[c],raw};
+ });
+ candidates.sort((a,b)=>b.raw-a.raw||a.col-b.col);
+ return {source:Number(rows[end].draw),target:Number(rows[end].draw)+1,samples:66,depth:67,dayDepth:end-dayStart+1,
+  candidates:candidates.slice(0,3).map(({raw,...c})=>c),
+  diagnostics:ages.map((waiting,c)=>({col:c+1,waiting,group:bucket(counts[end][c]),numbersWaiting8:Array.from({length:8},(_,j)=>c+1+j*10).filter(n=>numberAges[n]>=8)}))};
+}
+
 function normalize(x){
  const d={draw:Number(x.draw),date:String(x.date),time:String(x.time).trim().padStart(5,"0"),balls:x.balls.map(Number),column:Number(x.column)};
  if(!m3FcValid(d)||!/^\d{2}\.\d{2}\.\d{2,4}$/.test(d.date)||!/^\d{2}:\d{2}$/.test(d.time))throw Error("Invalid draw "+d.draw);
@@ -117,7 +193,9 @@ Deno.serve(async req=>{
   for(const row of pending){const d=map.get(Number(row.target));if(d)await db('m3_forecast_archive?target=eq.'+row.target+'&actual=is.null',{method:'PATCH',body:JSON.stringify(facts(d))});}
   const first=saved?saved+1:Math.max(draws[0].draw+65,334381),records=[];
   for(let origin=first;origin<=Math.min(latest,first+99);origin++){
-   const ix=origin-draws[0].draw,plan=m3FcCalculate(draws.slice(Math.max(0,ix-65),ix+1));
+   const ix=origin-draws[0].draw;
+   const experimental=calculateDayGap(draws.slice(Math.max(0,ix-197),ix+1));
+   const plan=experimental?{source:experimental.source,target:experimental.target,samples:experimental.samples,depth:66,candidates:experimental.candidates,model_version:MODEL_VERSION}:m3FcCalculate(draws.slice(Math.max(0,ix-65),ix+1));
    if(!plan?.candidates.length)throw Error('Insufficient context '+origin);
    const due=deadline(draws[ix]),fact=map.get(origin+1);
    records.push({...plan,deadline:due,reconstructed:!!fact||Date.now()+5000>=Date.parse(due),...facts(fact)});
