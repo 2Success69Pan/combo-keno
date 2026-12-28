@@ -22,7 +22,8 @@
 #m6PlacesPanel .m6-id{font-size:14px;color:#f5fbff;font-weight:800;padding:3px 6px}
 #m6PlacesPanel .m6-id span{font-size:11px;color:#c2f0d7}
 #m6PlacesPanel .m6-col{color:#8ce4a6;font-weight:900}
-#m6PlacesPanel .m6-parity{display:block;width:100%;font-weight:700;color:#e4edf5}
+#m6PlacesPanel .m6-parity{display:flex;align-items:center;gap:12px;width:100%;font-weight:700;color:#e4edf5}
+#m6PlacesPanel .m6-parity strong{font-weight:850;font-size:1.04em}
 #m6PlacesPanel .m6-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:3px 0;min-width:0}
 #m6PlacesPanel .m6-grid button,#m6PlacesPanel .m6-grid span{min-width:0}
 #m6PlacesPanel .m6-grid .m6-cell{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:3px 0;min-height:32px;border:1px solid #8e825a;border-radius:6px;background:#d7c58c;color:#17252e;font-size:clamp(11px,3.8vw,18px);font-weight:850;font-variant-numeric:tabular-nums;line-height:1.15;overflow:visible}

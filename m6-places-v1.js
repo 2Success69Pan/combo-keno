@@ -41,7 +41,7 @@ const axis=Array.from({length:20},(_,i)=>st.rows?btn('position',i+1,`data-value=
 $('.m6-axis').innerHTML=st.rows?`<div class="m6-grid">${axis.join('')}</div>`:'';
 $('.m6-reference').innerHTML=`<span>Выбран: ${ref?'№'+esc(ref.draw):'нет'} · чисел: ${new Set([...refSet,...picked]).size}</span>${btn('latest','Последний')}${btn('unselect','Снять выбор')}`;
 let html=rows.map(d=>{
-const id=Number(d.draw),balls=d.balls.map(Number),prev=byId.get(id-1),prev2=byId.get(id-2),prior=new Map((prev?.balls||[]).map((n,i)=>[Number(n),i+1])),m=st.mirror?mirror(d):new Set(),f=st.fort?forts(d):new Set(),w=winner(d),even=balls.filter(n=>n%2===0).length,odd=20-even,par=even===odd?'Поровну':even>odd?'Больше чётных':'Больше нечётных',asc=(st.order==='asc')!==orderOverride.has(id),nums=asc?[...balls].sort((a,b)=>a-b):balls,hit=balls.filter(matches).length,triangle=st.trg&&prev&&prev2&&winner(prev2)===w&&winner(prev)!==w;
+const id=Number(d.draw),balls=d.balls.map(Number),prev=byId.get(id-1),prev2=byId.get(id-2),prior=new Map((prev?.balls||[]).map((n,i)=>[Number(n),i+1])),m=st.mirror?mirror(d):new Set(),f=st.fort?forts(d):new Set(),w=winner(d),even=balls.filter(n=>n%2===0).length,odd=20-even,par=even===odd?'Поровну':even>odd?'Чёт':'Нечёт',asc=(st.order==='asc')!==orderOverride.has(id),nums=asc?[...balls].sort((a,b)=>a-b):balls,hit=balls.filter(matches).length,triangle=st.trg&&prev&&prev2&&winner(prev2)===w&&winner(prev)!==w;
 const lines=[nums.slice(0,10),nums.slice(10)].map((ns,half)=>{
 const numHits=ns.filter(matches).length,good=st.filter==='all'||(st.filter===4?numHits>=4:numHits===Number(st.filter));
 let total=0;
@@ -57,7 +57,7 @@ return `<button type="button" class="${cls}" data-m6-number="${n}" data-m6-key="
 }).join('');
 return `<div class="m6-grid">${items}</div>${st.sum?`<div class="m6-sum">Сумма ${half+1}-й полоски: ${total}</div>`:''}`;
 }).join('');
-return `<article class="m6-draw${ref&&Number(ref.draw)===id?' m6-chosen':''}"><div class="m6-meta"><button data-m6-action="reference" data-draw="${id}" type="button" class="m6-id" aria-pressed="${!!ref&&Number(ref.draw)===id}">№${id} <span>· ${hit}/20</span></button><span class="m6-col">ст${w||'—'}${triangle?' 🔺':''}</span><span>${esc(d.date)} ${esc(d.time)}</span><button type="button" data-m6-action="rowOrder" data-draw="${id}" title="Порядок этого тиража">${asc?'⬆':'🎲'}</button><span class="m6-parity">${par} · Ч ${even} / Н ${odd}</span></div>${lines}</article>`;
+return `<article class="m6-draw${ref&&Number(ref.draw)===id?' m6-chosen':''}"><div class="m6-meta"><button data-m6-action="reference" data-draw="${id}" type="button" class="m6-id" aria-pressed="${!!ref&&Number(ref.draw)===id}">№${id} <span>· ${hit}/20</span></button><span class="m6-col">ст${w||'—'}${triangle?' 🔺':''}</span><span>${esc(d.date)} ${esc(d.time)}</span><button type="button" data-m6-action="rowOrder" data-draw="${id}" title="Порядок этого тиража">${asc?'⬆':'🎲'}</button><span class="m6-parity"><span>Ч ${even} / Н ${odd}</span><strong>${par}</strong></span></div>${lines}</article>`;
 });
 if(!st.reverse)html.reverse();
 const empties=Array.from({length:st.empty},(_,i)=>`<article class="m6-draw m6-empty"><div class="m6-meta">№${latest?Number(latest.draw)+i+1:'—'} · ожидается</div><div class="m6-grid">${'<span class="m6-cell m6-muted"></span>'.repeat(20)}</div></article>`);
