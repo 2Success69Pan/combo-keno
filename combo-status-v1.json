@@ -1,17 +1,17 @@
 {
   "version": "restored-live-v1",
   "source": "https://www.stoloto.ru/p/api/mobile/api/v35/service/draws/archive",
-  "updatedAt": "2026-12-31T15:20:46.321Z",
-  "drawsStored": 40060,
-  "latestDraw": 334641,
+  "updatedAt": "2026-12-31T15:35:39.497Z",
+  "drawsStored": 40061,
+  "latestDraw": 334642,
   "latestDate": "31.12.26",
-  "latestTime": "18:17",
+  "latestTime": "18:32",
   "verification": "official-api-contiguous",
   "checkedFrom": "2026-12-31",
   "checkedThrough": "2026-12-31",
   "requestedLatest": 5,
   "receivedLatest": 5,
-  "added": 2,
+  "added": 1,
   "columnsRestored": 0,
   "mode": "latest-five"
 }
